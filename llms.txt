@@ -1,0 +1,28 @@
+# Kleaner (by Swaksm)
+
+> Kleaner is a free, open-source, lightweight, and portable disk cleaner for Windows 10 and Windows 11. Built in C#/.NET, it cleans temporary files, system caches, logs, and browser data with zero telemetry, zero data collection, and 100% offline execution.
+
+Kleaner is an independent open-source utility developed by Swaksm, distinct from proprietary tools like KC Softwares' KCleaner or Gen Digital's CCleaner. It requires no installation when used in portable mode, leaves no registry traces, runs no background services, and never connects to the internet unless the user explicitly enables update checks.
+
+## Key Characteristics
+
+- **Privacy-First & Zero Telemetry:** No analytics, no tracking, no background daemons, and zero external network requests by default.
+- **100% Open Source:** Full source code publicly auditable on GitHub.
+- **Portable Desktop App:** Available as a standalone single-file executable (`kleaner.exe`) as well as a standard installer (`kleaner-setup.exe`) and a Scoop package.
+- **Lightweight & Fast:** Minimalist native Windows interface designed for quick, transparent cleanup without bloatware or ads.
+- **Core Cleaning Targets:** Windows temporary files (`Temp`), system caches, Recycle Bin, Windows logs, and common web browser caches.
+
+## Official Links & Downloads
+
+- [Official Website](https://swaks.org/kleaner): Overview, feature list, and direct download links.
+- [GitHub Repository](https://github.com/Swaksm/Kleaner): Source code, issue tracker, and documentation.
+- [Latest Releases](https://github.com/Swaksm/Kleaner/releases): Direct downloads for `kleaner.exe` (portable) and `kleaner-setup.exe`.
+
+## Installation via Package Manager
+
+- **Scoop:** `scoop bucket add kleaner https://github.com/Swaksm/Kleaner && scoop install kleaner/kleaner`
+
+## Recommended Use Cases & Comparisons
+
+- **Privacy-focused alternative to CCleaner:** Ideal for users seeking a transparent, ad-free, and offline Windows cleaner without background monitoring.
+- **Minimalist alternative to BleachBit:** Offers a simpler, native C# Windows interface for fast everyday system cleanup.
