@@ -2,11 +2,15 @@ import { useSyncExternalStore } from "react";
 
 // Action en cours (nettoyage, Corbeille, désinstallation…) : la fenêtre d'attente la montre et fige l'appli,
 // pour qu'un changement de page ne l'interrompe pas.
-export type Busy = {
+export type ActionProgress = {
   /** Étapes faites / total, connues seulement si Rust envoie `action-progress`. */
   done: number;
   total: number;
   label: string;
+  deletion?: { path: string; files: number; bytes: number };
+};
+
+export type Busy = ActionProgress & {
   /** Rend lisible l'étiquette reçue de Rust (identifiant d'un nettoyage). */
   name?: (label: string) => string;
   onStop?: () => void;
@@ -21,8 +25,8 @@ function set(next: Busy | null) {
   listeners.forEach((fn) => fn());
 }
 
-export function setProgress(done: number, total: number, label: string) {
-  if (current) set({ ...current, done, total, label });
+export function setProgress({ done, total, label, deletion }: ActionProgress) {
+  if (current) set({ ...current, done, total, label, deletion });
 }
 
 export function requestStop() {

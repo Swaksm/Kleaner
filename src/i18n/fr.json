@@ -600,6 +600,8 @@
   "tour.more": "Doublons, raccourcis cassés, vieux projets de code, et le Journal : tout ce que Kleaner a fait, restaurable.",
   "tour.settings": "Change ici la langue et le thème. Cette visite se relance depuis les Paramètres.",
   "tour.end": "Tes fichiers personnels ne vont qu’à la Corbeille, et le Journal peut les remettre en place. Lance une analyse pour commencer.",
+  "busy.deletedFiles": "Fichiers supprimés",
+  "busy.deletedSize": "Données supprimées",
   "busy.title": "Action en cours…",
   "busy.stopping": "Arrêt après l'étape en cours…",
   "busy.hint": "Patientez : Kleaner reste sur cette fenêtre jusqu'à la fin.",

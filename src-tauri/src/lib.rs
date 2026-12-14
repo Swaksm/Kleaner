@@ -29,7 +29,7 @@ use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager, State};
 
 /// Version affichée : le tag de la release (« v0.1.0-rc14 », injecté au build), sinon celle de Cargo.
@@ -319,6 +319,38 @@ struct ActionProgress {
     done: usize,
     total: usize,
     label: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    deletion: Option<DeletionProgress>,
+}
+
+#[derive(Serialize, Clone)]
+struct DeletionProgress {
+    path: String,
+    files: u64,
+    bytes: u64,
+}
+
+impl ActionProgress {
+    fn track_deletion(
+        mut self,
+        app: &tauri::AppHandle,
+    ) -> impl FnMut(&Path, &catalog::CleanReport) + '_ {
+        let mut last_update: Option<Instant> = None;
+        move |path, report| {
+            let now = Instant::now();
+            if last_update.is_some_and(|last| now.duration_since(last) < Duration::from_millis(150))
+            {
+                return;
+            }
+            last_update = Some(now);
+            self.deletion = Some(DeletionProgress {
+                path: path.display().to_string(),
+                files: report.files,
+                bytes: report.bytes,
+            });
+            let _ = app.emit("action-progress", &self);
+        }
+    }
 }
 
 /// Événement `action-progress` avant chaque nettoyage. Rend seulement les rapports des nettoyages lancés.
@@ -331,16 +363,27 @@ async fn run_cleaners(app: tauri::AppHandle, ids: Vec<String>) -> Result<Vec<cat
         ids.iter()
             .enumerate()
             .take_while(|_| !CLEAN_STOP.load(Relaxed))
-            .inspect(|(done, id)| {
-                let _ = app.emit("action-progress", ActionProgress { done: *done, total, label: id.to_string() });
-            })
-            .map(|(_, id)| match catalog::get(id) {
-                None => catalog::CleanReport { id: id.clone(), error: Some("Unknown item".into()), ..Default::default() },
-                Some(c) => catalog::execute(c, &dir).unwrap_or_else(|e| catalog::CleanReport {
-                    id: id.clone(),
-                    error: Some(e),
-                    ..Default::default()
-                }),
+            .map(|(done, id)| {
+                let progress = ActionProgress {
+                    done,
+                    total,
+                    label: id.clone(),
+                    deletion: None,
+                };
+                let _ = app.emit("action-progress", &progress);
+                match catalog::get(id) {
+                    None => catalog::CleanReport {
+                        id: id.clone(),
+                        error: Some("Unknown item".into()),
+                        ..Default::default()
+                    },
+                    Some(c) => catalog::execute(c, &dir, &mut progress.track_deletion(&app))
+                        .unwrap_or_else(|e| catalog::CleanReport {
+                            id: id.clone(),
+                            error: Some(e),
+                            ..Default::default()
+                        }),
+                }
             })
             .collect()
     })
@@ -485,12 +528,28 @@ fn cancel_duplicates(state: State<ScanState>) {
 
 /// Supprime des dossiers régénérables de projets. Seuls ceux trouvés par la dernière analyse sont acceptés.
 #[tauri::command]
-async fn delete_artifacts(paths: Vec<String>, state: State<'_, ScanState>) -> Result<catalog::CleanReport, String> {
+async fn delete_artifacts(
+    app: tauri::AppHandle,
+    paths: Vec<String>,
+    state: State<'_, ScanState>,
+) -> Result<catalog::CleanReport, String> {
     check_known(&paths, &state.artifacts.lock().unwrap())?;
     let dirs: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
-    tauri::async_runtime::spawn_blocking(move || catalog::delete_project_dirs(&dirs, &journal::data_dir()))
-        .await
-        .map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || {
+        let progress = ActionProgress {
+            done: 0,
+            total: 0,
+            label: String::new(),
+            deletion: None,
+        };
+        catalog::delete_project_dirs(
+            &dirs,
+            &journal::data_dir(),
+            &mut progress.track_deletion(&app),
+        )
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[derive(Serialize)]

@@ -2,15 +2,17 @@ import { useEffect, useRef } from "react";
 import { useT } from "../i18n/useT";
 import { onActionProgress } from "../lib/api";
 import { requestStop, setProgress, useBusy } from "../lib/busy";
+import { formatBytes } from "../lib/format";
+import { baseName } from "../lib/sort";
 
 /** Fenêtre d'attente au milieu, fond grisé : rien d'autre n'est cliquable tant que l'action tourne. */
 export function BusyOverlay() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const busy = useBusy();
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    const off = onActionProgress((p) => setProgress(p.done, p.total, p.label));
+    const off = onActionProgress(setProgress);
     return () => {
       off.then((f) => f()).catch(() => {});
     };
@@ -24,6 +26,9 @@ export function BusyOverlay() {
   }, [busy]);
 
   const label = busy?.label ? (busy.name?.(busy.label) ?? busy.label) : "";
+  const deletion = busy?.deletion;
+  const filename = deletion ? baseName(deletion.path) || deletion.path : "";
+  const folder = deletion?.path.slice(0, -filename.length);
   return (
     <dialog
       ref={ref}
@@ -45,6 +50,28 @@ export function BusyOverlay() {
               </>
             ) : (
               <progress />
+            )}
+            {deletion && (
+              <>
+                <div className="busy-file" title={deletion.path}>
+                  <span className="num busy-filename">{filename}</span>
+                  {folder && (
+                    <span className="muted small num busy-path">
+                      <bdi dir="ltr">{folder}</bdi>
+                    </span>
+                  )}
+                </div>
+                <dl className="busy-metrics">
+                  <div>
+                    <dt className="muted small">{t("busy.deletedFiles")}</dt>
+                    <dd className="num">{deletion.files.toLocaleString(lang)}</dd>
+                  </div>
+                  <div>
+                    <dt className="muted small">{t("busy.deletedSize")}</dt>
+                    <dd className="num">{formatBytes(deletion.bytes, lang)}</dd>
+                  </div>
+                </dl>
+              </>
             )}
             <p className="muted small">{busy.onStop ? t("busy.hintStop") : t("busy.hint")}</p>
           </div>
