@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
+PackageIdentifier: Swaks.Kleaner
+PackageVersion: 1.3.3
+Installers:
+  - Architecture: x64
+    InstallerType: nullsoft
+    Scope: machine
+    ElevationRequirement: elevatesSelf
+    InstallerUrl: https://github.com/Swaksm/Kleaner/releases/download/v1.3.3/kleaner-setup.exe
+    InstallerSha256: 5CA856342BC85B1054F42B0C14E54A68FE11328939D7E6EBFBCA8E68DC599578
+  - Architecture: x64
+    InstallerType: portable
+    Commands:
+      - kleaner
+    InstallerUrl: https://github.com/Swaksm/Kleaner/releases/download/v1.3.3/kleaner.exe
+    InstallerSha256: BAB25EB8A6E18AE05C4854D9EA7A25E78476D073A44CD807B23F72482DF412BE
+ManifestType: installer
+ManifestVersion: 1.12.0
