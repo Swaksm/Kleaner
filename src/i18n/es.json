@@ -600,6 +600,8 @@
   "tour.more": "Duplicados, accesos directos rotos, proyectos de código antiguos y el Registro: todo lo que Kleaner hizo, restaurable.",
   "tour.settings": "Cambia aquí el idioma y el tema. Puedes volver a ver esta visita desde Ajustes.",
   "tour.end": "Tus archivos personales solo van a la Papelera, y el Registro puede devolverlos a su sitio. Lanza un análisis para empezar.",
+  "busy.deletedFiles": "Archivos eliminados",
+  "busy.deletedSize": "Datos eliminados",
   "busy.title": "En curso…",
   "busy.stopping": "Deteniendo tras el paso actual…",
   "busy.hint": "Espera: Kleaner permanece en esta ventana hasta el final.",

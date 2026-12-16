@@ -626,6 +626,57 @@ code {
   height: 8px;
 }
 
+.busy-file {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-ctl);
+  background: var(--bg);
+}
+
+.busy-filename,
+.busy-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.busy-filename {
+  font-weight: 600;
+}
+
+.busy-path {
+  direction: rtl;
+  text-align: left;
+}
+
+.busy-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding: 4px 0;
+}
+
+.busy-metrics > div {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 0 12px;
+}
+
+.busy-metrics > div + div {
+  border-inline-start: 1px solid var(--border);
+}
+
+.busy-metrics dd {
+  grid-row: 1;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 /* Disclaimer */
 .disclaimer {
   min-height: 100%;

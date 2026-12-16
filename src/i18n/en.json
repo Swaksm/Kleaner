@@ -600,6 +600,8 @@
   "tour.more": "Duplicates, broken shortcuts, old code projects, and the Log: everything Kleaner did, restorable.",
   "tour.settings": "Change the language and theme here. You can replay this tour from Settings.",
   "tour.end": "Your personal files only ever go to the Recycle Bin, and the Log can put them back. Run a scan to get started.",
+  "busy.deletedFiles": "Files deleted",
+  "busy.deletedSize": "Data deleted",
   "busy.title": "Working…",
   "busy.stopping": "Stopping after the current step…",
   "busy.hint": "Please wait: Kleaner stays on this window until the end.",

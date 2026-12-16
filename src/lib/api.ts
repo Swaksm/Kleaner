@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { friendlyError } from "./errors";
 import { listen } from "@tauri-apps/api/event";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import { withBusy } from "./busy";
+import { withBusy, type ActionProgress } from "./busy";
 
 /** `invoke` avec les erreurs connues traduites dans la langue de l'interface. */
 function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
@@ -100,8 +100,8 @@ export const estimateCleaners = () => call<CleanReport[]>("estimate_cleaners");
 /** `name` : nom affiché d'un nettoyage pendant la progression. Arrêter : ceux pas encore commencés ne sont pas lancés. */
 export const runCleaners = (ids: string[], name?: (id: string) => string) =>
   withBusy(() => call<CleanReport[]>("run_cleaners", { ids }), { name, onStop: () => void call("cancel_action").catch(() => {}) });
-export const onActionProgress = (fn: (p: { done: number; total: number; label: string }) => void) =>
-  listen<{ done: number; total: number; label: string }>("action-progress", (e) => fn(e.payload));
+export const onActionProgress = (fn: (p: ActionProgress) => void) =>
+  listen<ActionProgress>("action-progress", (e) => fn(e.payload));
 export type RestorePoint = { status: "created" } | { status: "recent"; ts: number } | { status: "failed"; detail: string };
 export const createRestorePoint = () => busy<RestorePoint>("create_restore_point");
 export const relaunchAdmin = () => call<void>("relaunch_admin");

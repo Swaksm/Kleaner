@@ -243,6 +243,8 @@ pub struct CleanReport {
     pub error: Option<String>,
 }
 
+pub(crate) type DeleteProgress<'a> = dyn FnMut(&Path, &CleanReport) + 'a;
+
 struct Walk<'a> {
     entry: &'a Cleaner,
     roots: &'a [PathBuf],
@@ -269,7 +271,7 @@ impl Walk<'_> {
 
     /// Nettoie le contenu de `dir`. Renvoie `true` si le dossier est vide ensuite.
     // shortcut: garde vérifiée fichier par fichier (sûr mais lent sur 100 k+ fichiers) ; vérifier par dossier si c'est trop lent.
-    fn dir(&mut self, dir: &Path) -> bool {
+    fn dir(&mut self, dir: &Path, progress: &mut DeleteProgress<'_>) -> bool {
         let Ok(rd) = fs::read_dir(dir) else {
             self.report.skipped += 1;
             return false;
@@ -277,6 +279,9 @@ impl Walk<'_> {
         let mut empty = true;
         for e in rd.flatten() {
             let p = e.path();
+            if !self.dry_run {
+                progress(&p, &self.report);
+            }
             let Ok(m) = e.metadata() else {
                 empty = false;
                 continue;
@@ -288,7 +293,7 @@ impl Walk<'_> {
                     empty = false;
                     continue;
                 }
-                let sub_empty = self.dir(&p);
+                let sub_empty = self.dir(&p, progress);
                 // Avec une limite d'âge, un dossier récent (date lue avant le nettoyage) reste, même vide :
                 // un installeur en cours peut venir de le créer.
                 let old_enough = self.cutoff.is_none_or(|c| m.modified().is_ok_and(|t| t < c));
@@ -338,7 +343,7 @@ pub fn running(names: &[String]) -> Vec<String> {
     running_in(&process_list(), names)
 }
 
-fn walk(entry: &Cleaner, dry_run: bool) -> CleanReport {
+fn walk(entry: &Cleaner, dry_run: bool, progress: &mut DeleteProgress<'_>) -> CleanReport {
     if !dry_run {
         let blocked_by = running(&entry.close);
         if !blocked_by.is_empty() {
@@ -346,24 +351,33 @@ fn walk(entry: &Cleaner, dry_run: bool) -> CleanReport {
         }
     }
     if entry.mode == Mode::Command {
-        return commands::run(entry, dry_run);
+        return commands::run(entry, dry_run, progress);
     }
-    walk_paths(entry, dry_run)
+    walk_paths(entry, dry_run, progress)
 }
 
 /// Vide le contenu des dossiers `paths` de l'entrée (ou compte seulement si `dry_run`).
-fn walk_paths(entry: &Cleaner, dry_run: bool) -> CleanReport {
+fn walk_paths(entry: &Cleaner, dry_run: bool, progress: &mut DeleteProgress<'_>) -> CleanReport {
     let roots: Vec<PathBuf> = entry.paths.iter().flat_map(|p| resolve(p)).collect();
-    walk_roots(entry, &roots, dry_run, false).0
+    walk_roots(entry, &roots, dry_run, false, progress).0
 }
 
-fn walk_roots(entry: &Cleaner, roots: &[PathBuf], dry_run: bool, list: bool) -> (CleanReport, Vec<(String, u64)>) {
+fn walk_roots(
+    entry: &Cleaner,
+    roots: &[PathBuf],
+    dry_run: bool,
+    list: bool,
+    progress: &mut DeleteProgress<'_>,
+) -> (CleanReport, Vec<(String, u64)>) {
     let report = CleanReport { id: entry.id.clone(), ..Default::default() };
     let cutoff = (entry.older_than_hours > 0)
         .then(|| SystemTime::now() - Duration::from_secs(entry.older_than_hours * 3600));
     let mut w = Walk { entry, roots, cutoff, dry_run, report, listed: list.then(Vec::new) };
     for r in roots {
-        w.dir(r);
+        if !dry_run {
+            progress(r, &w.report);
+        }
+        w.dir(r, progress);
     }
     (w.report, w.listed.unwrap_or_default())
 }
@@ -375,16 +389,25 @@ pub fn preview(entry: &Cleaner) -> (CleanReport, Vec<(String, u64)>) {
         return (estimate(entry), Vec::new());
     }
     let roots: Vec<PathBuf> = entry.paths.iter().flat_map(|p| resolve(p)).collect();
-    walk_roots(entry, &roots, true, true)
+    walk_roots(entry, &roots, true, true, &mut |_, _| {})
 }
 
 /// Supprime définitivement des dossiers régénérables de projets (node_modules, target…),
 /// trouvés par l'analyse. Même garde que le catalogue : liens jamais suivis, fichiers verrouillés ignorés.
-pub fn delete_project_dirs(dirs: &[PathBuf], journal_dir: &Path) -> Result<CleanReport, String> {
-    let entry = Cleaner { id: "project-artifacts".into(), group: "dev".into(), ..Default::default() };
-    let (mut report, _) = walk_roots(&entry, dirs, false, false);
+pub fn delete_project_dirs(
+    dirs: &[PathBuf],
+    journal_dir: &Path,
+    progress: &mut DeleteProgress<'_>,
+) -> Result<CleanReport, String> {
+    let entry = Cleaner {
+        id: "project-artifacts".into(),
+        group: "dev".into(),
+        ..Default::default()
+    };
+    let (mut report, _) = walk_roots(&entry, dirs, false, false, progress);
     // Le dossier lui-même, une fois vide (la garde exige d'être strictement sous une racine : son parent).
     for d in dirs {
+        progress(d, &report);
         let parent: Vec<PathBuf> = d.parent().map(Path::to_path_buf).into_iter().collect();
         guard::delete_inside(d, &parent, true);
     }
@@ -400,15 +423,19 @@ pub fn delete_project_dirs(dirs: &[PathBuf], journal_dir: &Path) -> Result<Clean
 
 /// Taille et nombre de fichiers qui seraient supprimés. Ne modifie rien.
 pub fn estimate(entry: &Cleaner) -> CleanReport {
-    walk(entry, true)
+    walk(entry, true, &mut |_, _| {})
 }
 
 /// Supprime et journalise. Refuse une entrée admin si Kleaner n'est pas élevé.
-pub fn execute(entry: &Cleaner, journal_dir: &Path) -> Result<CleanReport, String> {
+pub fn execute(
+    entry: &Cleaner,
+    journal_dir: &Path,
+    progress: &mut DeleteProgress<'_>,
+) -> Result<CleanReport, String> {
     if entry.admin && !crate::elevation::is_elevated() {
         return Err("Admin rights required: run the full scan.".into());
     }
-    let mut report = walk(entry, false);
+    let mut report = walk(entry, false, progress);
     if !report.blocked_by.is_empty() {
         report.error = Some(format!("Close first: {}", report.blocked_by.join(", ")));
     }
@@ -425,7 +452,7 @@ pub fn execute(entry: &Cleaner, journal_dir: &Path) -> Result<CleanReport, Strin
 
 /// Entrées `mode: command`, une fonction par `id`. Uniquement des outils Windows officiels.
 pub(crate) mod commands {
-    use super::{CleanReport, Cleaner, resolve, walk_paths};
+    use super::{CleanReport, Cleaner, DeleteProgress, resolve, walk_paths};
     use crate::guard;
     use std::os::windows::process::CommandExt;
     use std::path::PathBuf;
@@ -503,8 +530,13 @@ pub(crate) mod commands {
 
     /// Supprime `dir` et tout ce qu'il contient sans jamais suivre un lien : une jonction est retirée, sa cible reste.
     /// Renvoie `true` si `dir` a disparu. Fichiers impossibles à supprimer : comptés dans `skipped`.
-    pub(crate) fn delete_tree(dir: &std::path::Path, r: &mut CleanReport) -> bool {
+    pub(crate) fn delete_tree(
+        dir: &std::path::Path,
+        r: &mut CleanReport,
+        progress: &mut DeleteProgress<'_>,
+    ) -> bool {
         const REPARSE: u32 = 0x400;
+        progress(dir, r);
         let Some(entries) = crate::scan::list_backup(dir) else {
             r.skipped += 1;
             return false;
@@ -513,18 +545,22 @@ pub(crate) mod commands {
         for e in entries {
             // `attrs` garde 0x400 seulement pour un vrai lien (voir `scan::Entry`).
             let ok = if e.is_dir && e.attrs & REPARSE == 0 {
-                delete_tree(&e.path, r)
-            } else if delete_item(&e.path) {
-                if !e.is_dir {
+                delete_tree(&e.path, r, progress)
+            } else {
+                progress(&e.path, r);
+                let removed = delete_item(&e.path);
+                if !removed {
+                    r.skipped += 1;
+                } else if !e.is_dir {
                     r.files += 1;
                     r.bytes += e.len;
                 }
-                true
-            } else {
-                r.skipped += 1;
-                false
+                removed
             };
             all &= ok;
+        }
+        if all {
+            progress(dir, r);
         }
         all && delete_item(dir)
     }
@@ -572,12 +608,12 @@ pub(crate) mod commands {
             }
             // Taille connue seulement après DISM ou compact.
             "component-store" | "compact-os" => {}
-            _ => r = walk_paths(entry, true),
+            _ => r = walk_paths(entry, true, &mut |_, _| {}),
         }
         r
     }
 
-    pub fn run(entry: &Cleaner, dry_run: bool) -> CleanReport {
+    pub fn run(entry: &Cleaner, dry_run: bool, progress: &mut DeleteProgress<'_>) -> CleanReport {
         let before = measure(entry);
         if dry_run || !IDS.contains(&entry.id.as_str()) {
             return before;
@@ -590,12 +626,12 @@ pub(crate) mod commands {
         // (fichiers, octets) comptés pendant la suppression elle-même (Windows.old : la mesure avant/après ne lit pas tout).
         let mut counted: Option<(u64, u64)> = None;
         match entry.id.as_str() {
-            "recycle-bin" => {
-                if before.files > 0 {
-                    let flags = SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND;
-                    let hr = unsafe { SHEmptyRecycleBinW(std::ptr::null_mut(), std::ptr::null(), flags) };
-                    steps.push((hr == 0, format!("SHEmptyRecycleBinW -> {hr:#x}")));
-                }
+            "recycle-bin" if before.files > 0 => {
+                let flags = SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND;
+                let hr = unsafe {
+                    SHEmptyRecycleBinW(std::ptr::null_mut(), std::ptr::null(), flags)
+                };
+                steps.push((hr == 0, format!("SHEmptyRecycleBinW -> {hr:#x}")));
             }
             "memory-dump" => {
                 if let (Some(file), Some(root)) = (env_path("SystemRoot", "MEMORY.DMP"), std::env::var_os("SystemRoot")) {
@@ -609,7 +645,7 @@ pub(crate) mod commands {
             "delivery-optimization" => steps.push(powershell("Delete-DeliveryOptimizationCache -Force")),
             "windows-update-cache" => {
                 steps.push(powershell("Stop-Service wuauserv,bits -Force"));
-                let w = walk_paths(entry, false);
+                let w = walk_paths(entry, false, progress);
                 r.skipped = w.skipped;
                 // Relancé dans tous les cas, même si la suppression a échoué.
                 steps.push(powershell("Start-Service wuauserv,bits"));
@@ -620,7 +656,7 @@ pub(crate) mod commands {
                 steps.push((privileges.iter().all(|&p| p), format!("SeBackupPrivilege, SeRestorePrivilege: {privileges:?}")));
                 let mut d = CleanReport::default();
                 for root in entry.paths.iter().flat_map(|p| resolve(p)) {
-                    let gone = delete_tree(&verbatim(&root), &mut d);
+                    let gone = delete_tree(&verbatim(&root), &mut d, progress);
                     steps.push((gone, format!("delete {} (links never followed): {}", root.display(), if gone { "done" } else { "not complete" })));
                 }
                 r.skipped = d.skipped;
@@ -745,9 +781,19 @@ mod tests {
     fn project_dirs_deleted_with_folder_and_logged() {
         let s = Sandbox::new("projdel");
         s.file("web/package.json", 10);
-        s.file("web/node_modules/x/y.js", 100);
+        let nested = s.file("web/node_modules/x/y.js", 100);
         let nm = s.0.join("web").join("node_modules");
-        let r = delete_project_dirs(std::slice::from_ref(&nm), &journal_dir(&s)).unwrap();
+        let mut updates = Vec::new();
+        let r = delete_project_dirs(
+            std::slice::from_ref(&nm),
+            &journal_dir(&s),
+            &mut |path, report| {
+                updates.push((path.to_path_buf(), report.files, report.bytes));
+            },
+        )
+        .unwrap();
+        assert!(updates.contains(&(nested, 0, 0)));
+        assert_eq!(updates.last(), Some(&(nm.clone(), 1, 100)));
         assert_eq!((r.files, r.bytes), (1, 100));
         assert!(!nm.exists(), "node_modules supprimé");
         assert!(s.0.join("web").join("package.json").exists(), "le projet reste");
@@ -790,7 +836,7 @@ mod tests {
         s.file("cache/sub/deep/b.bin", 50);
         let c = cleaner(vec![root.display().to_string()]);
         assert_eq!(estimate(&c).bytes, 150);
-        let r = execute(&c, &journal_dir(&s)).unwrap();
+        let r = execute(&c, &journal_dir(&s), &mut |_, _| {}).unwrap();
         assert_eq!((r.files, r.bytes, r.skipped), (2, 150, 0));
         assert!(root.exists(), "la racine reste");
         assert_eq!(fs::read_dir(&root).unwrap().count(), 0, "contenu vidé");
@@ -810,7 +856,12 @@ mod tests {
             .output()
             .unwrap();
         assert!(ok.status.success());
-        let r = execute(&cleaner(vec![s.0.join("cache").display().to_string()]), &journal_dir(&s)).unwrap();
+        let r = execute(
+            &cleaner(vec![s.0.join("cache").display().to_string()]),
+            &journal_dir(&s),
+            &mut |_, _| {},
+        )
+        .unwrap();
         assert_eq!(r.files, 1);
         assert!(precious.exists(), "la cible de la jonction est intacte");
     }
@@ -821,7 +872,12 @@ mod tests {
         let f = s.file("cache/locked.bin", 10);
         s.file("cache/free.bin", 10);
         let _hold = File::options().read(true).share_mode(0).open(&f).unwrap();
-        let r = execute(&cleaner(vec![s.0.join("cache").display().to_string()]), &journal_dir(&s)).unwrap();
+        let r = execute(
+            &cleaner(vec![s.0.join("cache").display().to_string()]),
+            &journal_dir(&s),
+            &mut |_, _| {},
+        )
+        .unwrap();
         assert_eq!((r.files, r.skipped), (1, 1));
         assert!(f.exists());
     }
@@ -833,7 +889,12 @@ mod tests {
         let mut p = fs::metadata(&f).unwrap().permissions();
         p.set_readonly(true);
         fs::set_permissions(&f, p).unwrap();
-        let r = execute(&cleaner(vec![s.0.join("cache").display().to_string()]), &journal_dir(&s)).unwrap();
+        let r = execute(
+            &cleaner(vec![s.0.join("cache").display().to_string()]),
+            &journal_dir(&s),
+            &mut |_, _| {},
+        )
+        .unwrap();
         assert_eq!(r.files, 1);
         assert!(!f.exists());
     }
@@ -854,11 +915,11 @@ mod tests {
         c.only = vec!["thumbcache_*.db".into()];
         c.older_than_hours = 24;
         fs::create_dir_all(s.0.join("cache").join("new-empty")).unwrap();
-        let r = execute(&c, &journal_dir(&s)).unwrap();
+        let r = execute(&c, &journal_dir(&s), &mut |_, _| {}).unwrap();
         assert_eq!(r.files, 1);
         assert!(keep.exists() && fresh.exists() && !old.exists());
         c.only.clear();
-        execute(&c, &journal_dir(&s)).unwrap();
+        execute(&c, &journal_dir(&s), &mut |_, _| {}).unwrap();
         assert!(s.0.join("cache").join("new-empty").is_dir(), "dossier vide mais récent : gardé");
     }
 
@@ -871,11 +932,11 @@ mod tests {
         let mut c = cleaner(vec![s.0.join("app").display().to_string()]);
         c.only = vec!["*.log".into()];
         c.flat = true;
-        let r = execute(&c, &journal_dir(&s)).unwrap();
+        let r = execute(&c, &journal_dir(&s), &mut |_, _| {}).unwrap();
         assert_eq!(r.files, 1);
         assert!(!top.exists() && deep.exists());
         c.flat = false;
-        execute(&c, &journal_dir(&s)).unwrap();
+        execute(&c, &journal_dir(&s), &mut |_, _| {}).unwrap();
         assert!(!deep.exists(), "sans flat, la descente reste le comportement normal");
     }
 
@@ -894,7 +955,10 @@ mod tests {
         assert!(ok.status.success());
         let mut r = CleanReport::default();
         let long = PathBuf::from(format!(r"\\?\{}", old.display()));
-        assert!(commands::delete_tree(&long, &mut r), "{r:?}");
+        assert!(
+            commands::delete_tree(&long, &mut r, &mut |_, _| {}),
+            "{r:?}"
+        );
         assert_eq!((r.files, r.bytes, r.skipped), (2, 150, 0));
         assert!(!old.exists());
         assert!(live.exists(), "la cible de la jonction est intacte");
@@ -907,7 +971,7 @@ mod tests {
         let me = std::env::current_exe().unwrap().file_name().unwrap().to_string_lossy().to_string();
         let mut c = cleaner(vec![s.0.join("cache").display().to_string()]);
         c.close = vec![me.clone()];
-        let r = execute(&c, &journal_dir(&s)).unwrap();
+        let r = execute(&c, &journal_dir(&s), &mut |_, _| {}).unwrap();
         assert_eq!((r.files, r.blocked_by.clone()), (0, vec![me]));
         assert!(journal::read_last(&journal_dir(&s), 1).unwrap()[0].error.is_some());
     }
@@ -1031,7 +1095,7 @@ mod tests {
         let mut diff: Vec<String> = Vec::new();
         for c in all().iter().filter(|c| elevated || !c.admin) {
             let roots: Vec<PathBuf> = c.paths.iter().flat_map(|p| resolve(p)).collect();
-            let (_, list) = walk_roots(c, &roots, true, true);
+            let (_, list) = walk_roots(c, &roots, true, true, &mut |_, _| {});
             for (p, _) in list {
                 let p = PathBuf::from(p);
                 files += 1;

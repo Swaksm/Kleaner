@@ -600,6 +600,8 @@
   "tour.more": "重复文件、失效的快捷方式、旧代码项目，以及日志：Kleaner 做过的一切，都可以恢复。",
   "tour.settings": "在这里更改语言和主题。可以在设置中重新观看本导览。",
   "tour.end": "你的个人文件只会进入回收站，日志可以把它们放回原处。开始扫描吧。",
+  "busy.deletedFiles": "已删除文件",
+  "busy.deletedSize": "已删除数据",
   "busy.title": "正在处理…",
   "busy.stopping": "将在当前步骤后停止…",
   "busy.hint": "请稍候：完成前 Kleaner 将停留在此窗口。",

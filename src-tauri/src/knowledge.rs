@@ -417,7 +417,11 @@ mod tests {
         for r in all {
             assert!(!r.patterns.is_empty(), "{}", r.id);
             // Les règles générales sont regroupées après les précises (lisibilité du fichier).
-            assert!(!(seen_generic && !r.generic), "{} : règle précise après une générale", r.id);
+            assert!(
+                !seen_generic || r.generic,
+                "{} : règle précise après une générale",
+                r.id
+            );
             seen_generic |= r.generic;
             for p in &r.patterns {
                 assert!(p.starts_with('%') || p.starts_with("**\\") || p.starts_with("?:\\"), "{} : {p}", r.id);
