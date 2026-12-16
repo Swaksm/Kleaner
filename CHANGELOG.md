@@ -6,6 +6,8 @@ Versions follow [semantic versioning](https://semver.org/). Pre-releases (`-rc`)
 
 ## Unreleased
 
+## [1.3.3] - 2026-12-16
+
 Pre-releases: 1.3.3-rc1.
 
 ### Added
@@ -142,6 +144,7 @@ Test builds 0.1.0-rc1 to rc18, before the first stable version.
 - Six languages (English, French, Spanish, German, Italian, Portuguese), drive selection, admin scan.
 - Installer, first-launch assistant, start with Windows ([#2](https://github.com/Swaksm/Kleaner/issues/2)), broken shortcuts fix ([#1](https://github.com/Swaksm/Kleaner/issues/1)), navigation icons, Mica effect, swaks.org colours.
 
+[1.3.3]: https://github.com/Swaksm/Kleaner/releases/tag/v1.3.3
 [1.3.2]: https://github.com/Swaksm/Kleaner/releases/tag/v1.3.2
 [1.3.1]: https://github.com/Swaksm/Kleaner/releases/tag/v1.3.1
 [1.3.0]: https://github.com/Swaksm/Kleaner/releases/tag/v1.3.0

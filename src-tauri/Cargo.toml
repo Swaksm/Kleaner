@@ -1,6 +1,6 @@
 [package]
 name = "kleaner"
-version = "1.3.2"
+version = "1.3.3"
 description = "Nettoyeur Windows transparent et open source"
 authors = ["Swaksm"]
 license = "MIT"
