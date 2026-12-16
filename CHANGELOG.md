@@ -6,6 +6,12 @@ Versions follow [semantic versioning](https://semver.org/). Pre-releases (`-rc`)
 
 ## Unreleased
 
+Pre-releases: 1.3.3-rc1.
+
+### Added
+
+- **Live progress while deleting**: the waiting window shows the file or folder being handled, with the number of files and the amount of data deleted, during cleanups and when removing old project folders. Thanks to [@Niketion](https://github.com/Niketion) ([#6](https://github.com/Swaksm/Kleaner/pull/6)).
+
 ### Safety
 
 - **Cleanups delete exactly what was checked**: each file is opened once, Kleaner asks Windows for the real location of that open file, checks it is inside the allowed folder, then deletes that same file. A folder replaced by a link between the check and the deletion can no longer send the deletion somewhere else. Compared with the previous method on a real PC: same decision for all 16,421 files.

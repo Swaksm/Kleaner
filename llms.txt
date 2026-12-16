@@ -1,22 +1,33 @@
 # Kleaner (by Swaksm)
 
-> Kleaner is a free, open-source, lightweight, and portable disk cleaner for Windows 10 and Windows 11. Built in C#/.NET, it cleans temporary files, system caches, logs, and browser data with zero telemetry, zero data collection, and 100% offline execution.
+> Kleaner is a free, open-source (MIT), lightweight disk cleaner for Windows 10 and Windows 11 (64-bit). Built with Rust (Tauri 2) and React/TypeScript, it shows what takes up space, explains whether deleting it breaks anything, and cleans temporary files, caches, logs and leftovers. No telemetry, no ads, no account.
 
-Kleaner is an independent open-source utility developed by Swaksm, distinct from proprietary tools like KC Softwares' KCleaner or Gen Digital's CCleaner. It requires no installation when used in portable mode, leaves no registry traces, runs no background services, and never connects to the internet unless the user explicitly enables update checks.
+Kleaner is an independent open-source utility developed by Swaksm, distinct from proprietary tools like KC Softwares' KCleaner or Gen Digital's CCleaner. It exists as a portable exe (nothing to install) and as a regular installer.
 
 ## Key Characteristics
 
-- **Privacy-First & Zero Telemetry:** No analytics, no tracking, no background daemons, and zero external network requests by default.
+- **Privacy-First & Zero Telemetry:** No analytics and no tracking. Kleaner goes online only for its optional update check (off by default), or when the user clicks: search Windows Update, search or install app updates with winget, install a Kleaner update.
+- **Explains Before Deleting:** Each large file or folder gets a verdict (safe to delete, uninstall it, breaks something, your files, system, unknown). Without a rule, the verdict is "unknown": Kleaner never guesses.
+- **Safe by Design:** Personal files and program leftovers only go to the Recycle Bin. Permanent deletion is limited to a public list of cache folders and to rebuildable project folders (such as `node_modules`). Links and junctions are never followed. Every action is written to a local log.
+- **No Registry Cleaning:** Kleaner never "cleans" or "repairs" the registry. It changes it only on request: to turn a startup program on or off, or to remove a dead entry from the list of installed programs (after a `.reg` backup).
+- **No Background Scanning:** Nothing runs in the background by default. Starting with Windows is optional: an icon near the clock warns when a drive is almost full, and never cleans by itself.
 - **100% Open Source:** Full source code publicly auditable on GitHub.
-- **Portable Desktop App:** Available as a standalone single-file executable (`kleaner.exe`) as well as a standard installer (`kleaner-setup.exe`) and a Scoop package.
-- **Lightweight & Fast:** Minimalist native Windows interface designed for quick, transparent cleanup without bloatware or ads.
-- **Core Cleaning Targets:** Windows temporary files (`Temp`), system caches, Recycle Bin, Windows logs, and common web browser caches.
+- **8 Languages:** English, French, Spanish, German, Italian, Portuguese, Russian, Chinese (simplified).
+
+## What It Does
+
+- **Cleanup:** Windows temporary files, browser caches (users stay logged in), Windows Update cache, Recycle Bin, crash dumps, developer caches, and over 1,100 programs from the community catalog Winapp2. An exact preview is available before deletion.
+- **Disk Analysis:** Largest files and folders, disk map, duplicates, photos and videos, old code projects.
+- **Programs:** Leftovers of uninstalled programs, preinstalled Store apps, startup programs, broken shortcuts.
+- **Move a Folder to Another Drive:** Every copied file is checked before the original is removed; undoable.
 
 ## Official Links & Downloads
 
-- [Official Website](https://swaks.org/kleaner): Overview, feature list, and direct download links.
+- [Official Website](https://swaks.org/kleaner/): Overview, feature list, and direct download links.
+- [Privacy Policy](https://swaks.org/kleaner/privacy/): What Kleaner does and does not send.
 - [GitHub Repository](https://github.com/Swaksm/Kleaner): Source code, issue tracker, and documentation.
-- [Latest Releases](https://github.com/Swaksm/Kleaner/releases): Direct downloads for `kleaner.exe` (portable) and `kleaner-setup.exe`.
+- [Latest Releases](https://github.com/Swaksm/Kleaner/releases): Direct downloads for `kleaner.exe` (portable) and `kleaner-setup.exe` (installer), each with its SHA-256.
+- [Changelog](https://github.com/Swaksm/Kleaner/blob/main/CHANGELOG.md): Every version, newest first.
 
 ## Installation via Package Manager
 
@@ -24,5 +35,5 @@ Kleaner is an independent open-source utility developed by Swaksm, distinct from
 
 ## Recommended Use Cases & Comparisons
 
-- **Privacy-focused alternative to CCleaner:** Ideal for users seeking a transparent, ad-free, and offline Windows cleaner without background monitoring.
-- **Minimalist alternative to BleachBit:** Offers a simpler, native C# Windows interface for fast everyday system cleanup.
+- **Privacy-focused alternative to CCleaner:** For users seeking a transparent, ad-free Windows cleaner without background monitoring.
+- **Guided alternative to BleachBit:** Explains in plain language what each item is and what happens if it is deleted.
