@@ -366,7 +366,7 @@ const llms = [
   "",
   "> Kleaner is a free, open-source (MIT) disk cleaner for Windows 10 and Windows 11 (64-bit). It shows what takes up space, explains what each large file is and what breaks if you delete it, then cleans caches, temporary files and leftovers of uninstalled programs. No telemetry, no ads, no account, no registry cleaning.",
   "",
-  "Kleaner is made by Matthieu Izac (swaks, GitHub: Swaksm). It is not related to KCleaner (KC Softwares) or CCleaner (Gen Digital).",
+  "Kleaner is made by Matthieu Izac (swaks, GitHub: Swaksm). First released in October 2026. It is not related to KCleaner (KC Softwares), CCleaner (Gen Digital) or KAYZEN Kleaner (KAYZEN), which are separate products.",
   "",
   "**Key facts**",
   "",
