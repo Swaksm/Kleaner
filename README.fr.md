@@ -1,24 +1,36 @@
 <img src="docs/logo.svg" alt="Kleaner" width="96">
 
-# Kleaner
+# Kleaner : nettoyeur Windows gratuit et open source
 
 [English](README.md) · **Français**
 
 [![Release](https://img.shields.io/github/v/release/Swaksm/Kleaner?include_prereleases&label=release)](https://github.com/Swaksm/Kleaner/releases) [![License: MIT](https://img.shields.io/github/license/Swaksm/Kleaner)](LICENSE) [![Downloads](https://img.shields.io/github/downloads/Swaksm/Kleaner/total)](https://github.com/Swaksm/Kleaner/releases)
 
-**Un nettoyeur Windows gratuit qui te dit ce que tu peux supprimer, et ce qui casse si tu le fais.**
+**Kleaner est un nettoyeur de disque gratuit et open source pour Windows 10 et 11, qui te dit ce que tu peux supprimer, et ce qui casse si tu le fais.**
 
 **[Télécharger Kleaner pour Windows 10 et 11](https://swaks.org/fr/kleaner/)** (installateur ou version portable, gratuit).
 
 ![Kleaner en 30 secondes : analyse, un verdict sur chaque gros fichier, un nettoyage sans risque](docs/img/demo.gif)
 
-Kleaner analyse tes disques, explique ce qui prend la place, et nettoie ce qui est sans risque : caches, fichiers temporaires, restes de programmes désinstallés, vieux dossiers de projets. Tu restes connecté partout et tu ne perds ni fichier ni réglage. Gratuit, open source (MIT), sans compte, sans pub, sans télémétrie.
+Il libère de l'espace disque sans deviner : Kleaner analyse tes disques, explique ce qui prend la place, et nettoie ce qui est sans risque : caches, fichiers temporaires, restes de programmes désinstallés, vieux dossiers de projets. Tu restes connecté partout et tu ne perds ni fichier ni réglage.
+
+| | |
+|---|---|
+| **Prix** | Gratuit, sans version payante, sans pub, sans compte |
+| **Licence** | MIT, tout le code source est dans ce dépôt |
+| **Systèmes** | Windows 10 et 11, 64 bits |
+| **Format** | Exe portable (rien à installer) ou installateur |
+| **Vie privée** | Aucune télémétrie ; en ligne seulement pour la vérification de mise à jour facultative ou sur clic |
+| **Langues** | Français, anglais, espagnol, allemand, italien, portugais, russe, chinois |
+| **Technologies** | Rust (Tauri 2), React, TypeScript |
+
+[Télécharger](#télécharger) · [Ce que fait Kleaner](#ce-que-fait-kleaner) · [Comparatif](#kleaner-ccleaner-bleachbit-ou-assistant-de-stockage-) · [Questions fréquentes](#questions-fréquentes) · [Documentation](https://swaks.org/fr/kleaner/docs/)
 
 ## Pourquoi Kleaner
 
 - **Il explique.** Chaque gros fichier et dossier a un verdict (supprimable, à nettoyer avec son outil, à désinstaller, casse quelque chose, tes fichiers, système, inconnu) avec ce que c'est, ce qui se passe si tu le supprimes et comment libérer la place proprement. 125 règles écrites à la main dans [`knowledge.json`](src-tauri/knowledge.json) ; sans règle, le verdict est « inconnu » : Kleaner ne devine jamais.
-- **Il est prudent.** Tes fichiers vont seulement à la Corbeille, et le Journal peut les restaurer. La suppression définitive se limite à une liste publique de caches ([`cleaners.json`](src-tauri/cleaners.json) et le catalogue communautaire filtré [`winapp2.json`](src-tauri/winapp2.json)), vérifiée en Rust ([`guard.rs`](src-tauri/src/guard.rs)) et couverte par des tests. Rien n'est coché d'avance, et « Voir la liste exacte » montre chaque fichier avant toute suppression.
-- **Il est discret.** Aucun réseau (sauf une vérification de mise à jour facultative, désactivée par défaut), aucune télémétrie, aucun compte. Il ne touche jamais à tes mots de passe, cookies, sessions ou historique.
+- **Il est prudent.** Tes fichiers vont seulement à la Corbeille, et le Journal peut les restaurer. La suppression définitive se limite à une liste publique de caches ([`cleaners.json`](src-tauri/cleaners.json) et le catalogue communautaire filtré [`winapp2.json`](src-tauri/winapp2.json)) et aux dossiers de projets recréables, vérifiée en Rust ([`guard.rs`](src-tauri/src/guard.rs)) et couverte par des tests. Rien n'est coché d'avance, et « Voir la liste exacte » montre chaque fichier avant toute suppression.
+- **Il est discret.** Aucune télémétrie, aucun compte. Kleaner ne va en ligne que pour une vérification de mise à jour facultative (désactivée par défaut), ou quand tu cliques : Windows Update, winget, installation d'une mise à jour. Il ne touche jamais à tes mots de passe, cookies, sessions ou historique.
 - **Il connaît les PC de développeurs, de joueurs et d'IA.** `node_modules`, `.venv`, `target`, `.gradle` des projets pas touchés depuis des mois (avec la commande qui les recrée), disques Docker et WSL, émulateurs Android, modèles Ollama, LM Studio et Hugging Face, caches PyTorch et conda, launchers de jeux (Steam, Epic, Riot, EA, Ubisoft, GOG, Battle.net) et instances de modpacks Minecraft. Sur le PC de l'auteur : 25 Go de vieux projets et 8 Go laissés par un Arduino désinstallé.
 
 <p>
@@ -37,6 +49,20 @@ Kleaner analyse tes disques, explique ce qui prend la place, et nettoie ce qui e
 - **Santé et sécurité** (lecture seule) : disques, batterie, plantages, redémarrage en attente, antivirus, pare-feu, Secure Boot, BitLocker… Chaque alerte ouvre l'écran de Windows qui la règle. Pas un antivirus.
 - **Raccourcis cassés**, **Cloud** (OneDrive et Dropbox : garder les gros fichiers en ligne uniquement), **Mises à jour et pilotes** (Windows Update et winget, sur clic).
 - **Journal** de chaque action, **rapport pour une IA** (facultatif, hors ligne : un résumé Markdown à coller dans l'IA de ton choix), 8 langues, thèmes clair et sombre.
+- **Déplacer vers un autre disque** : déplace un gros dossier personnel ; chaque fichier copié est vérifié avant le retrait de l'original, et le Journal peut tout remettre en place.
+
+## Kleaner, CCleaner, BleachBit ou Assistant de stockage ?
+
+| | Kleaner | CCleaner | BleachBit | Assistant de stockage |
+|---|---|---|---|---|
+| **Prix** | Gratuit | Versions gratuite et payante | Gratuit | Inclus dans Windows |
+| **Open source** | Oui (MIT) | Non | Oui (GPLv3) | Non |
+| **Explique chaque gros fichier : ce que c'est, ce qui casse** | Oui | Non | Non | Non |
+| **Nettoyeur de registre** | Non, exprès | Oui | Pas de nettoyage général (certaines listes de fichiers récents) | Non |
+| **Nettoyage programmé** | Non | Version payante | Par le Planificateur de tâches | Oui |
+| **Version Linux** | Non | Non | Oui | Non |
+
+Choisis Kleaner pour comprendre ce qui prend la place avant de supprimer. Choisis l'Assistant de stockage pour un nettoyage automatique sans rien installer, ou BleachBit pour Linux, l'effacement sécurisé ou la ligne de commande. Plus de détails : [une alternative gratuite et open source à CCleaner](https://swaks.org/fr/guides/ccleaner-alternative.html).
 
 ## Télécharger
 
@@ -60,6 +86,42 @@ scoop install kleaner/kleaner
 
 **Avertissement Windows (SmartScreen).** L'exe n'est pas encore signé (un certificat coûte cher pour un projet gratuit, et les programmes de signature pour l'open source demandent d'abord plus d'étoiles). Windows affiche « Windows a protégé votre ordinateur » : clique sur *Informations complémentaires* puis *Exécuter quand même*. Certains antivirus peuvent réagir parce que Kleaner supprime des fichiers et peut demander les droits admin. Tout le code est lisible ici, et l'exe est construit par GitHub Actions à partir de ce code : l'empreinte ci-dessus prouve que tu as bien cette version.
 
+## Questions fréquentes
+
+### Kleaner est-il sans danger ?
+
+Kleaner est conçu pour qu'un mauvais clic ne te coûte pas tes fichiers. Les fichiers personnels et les restes de programmes vont seulement à la Corbeille. La suppression définitive se limite à une liste publique de caches et aux dossiers de projets que tes outils savent recréer. Rien n'est coché d'avance, et les liens et jonctions ne sont jamais suivis. Les éléments lourds (Windows.old, hibernation, anciens points de restauration) modifient Windows lui-même : lis d'abord ce que chacun annonce.
+
+### Kleaner est-il vraiment gratuit ?
+
+Oui. Kleaner est gratuit et open source sous licence MIT, sans version payante, sans pub et sans compte.
+
+### Vais-je être déconnecté de mes sites ou perdre mes mots de passe ?
+
+Non. Le nettoyage des navigateurs ne vise que les dossiers de cache, jamais les cookies, sessions, mots de passe ou l'historique.
+
+### Kleaner nettoie-t-il le registre ?
+
+Non, exprès : cela ne libère presque rien et peut casser des programmes. Kleaner n'écrit dans le registre que si tu lui demandes d'activer ou de désactiver un programme au démarrage, ou de retirer une entrée de programme morte (sauvegardée d'abord).
+
+### Kleaner peut-il supprimer Windows.old et nettoyer WinSxS ?
+
+Oui, en mode administrateur, dans les nettoyages lourds. Il supprime Windows.old (tu ne peux alors plus revenir à la version précédente de Windows) et nettoie WinSxS avec DISM, l'outil de Windows. Ne supprime jamais WinSxS à la main.
+
+### Peut-on annuler un nettoyage ?
+
+Les fichiers envoyés à la Corbeille se restaurent depuis le Journal tant que tu ne l'as pas vidée. Les caches supprimés ne se restaurent pas, mais les programmes les recréent.
+
+### Kleaner tourne-t-il en arrière-plan ou nettoie-t-il tout seul ?
+
+Non, pas par défaut, et il ne nettoie jamais tout seul. Le démarrage avec Windows est facultatif : une icône près de l'horloge prévient quand un disque est presque plein.
+
+### Marche-t-il sous Windows 7, 8, macOS ou Linux ?
+
+Non. Il faut Windows 10 ou 11 en 64 bits.
+
+D'autres réponses : [dépannage](https://swaks.org/fr/kleaner/docs/troubleshooting.html).
+
 ## Guides
 
 Libérer de l'espace sous Windows, pas à pas :
@@ -76,9 +138,9 @@ Libérer de l'espace sous Windows, pas à pas :
 - Agir sans ta confirmation.
 - Toucher à tes mots de passe, cookies, sessions ou historique.
 - Nettoyer ou « réparer » le registre. Il n'y écrit que sur ta demande, et seulement deux choses : l'interrupteur d'un programme au démarrage, et le retrait d'une entrée de programme morte (sauvegardée d'abord dans un fichier .reg, restaurable depuis le Journal).
-- Se connecter à Internet : **aucune télémétrie, aucune mise à jour automatique**.
+- Se connecter à Internet dans ton dos : **aucune télémétrie, aucune mise à jour automatique**.
 - Demander les droits admin sans que tu cliques sur « Analyse complète (admin) ».
-- Supprimer définitivement quoi que ce soit hors de la liste publique de caches. Les fichiers personnels vont toujours à la Corbeille.
+- Supprimer définitivement quoi que ce soit hors de la liste publique de caches et des dossiers de projets recréables que tu choisis. Les fichiers personnels vont toujours à la Corbeille.
 
 ## Aide à l'améliorer
 
@@ -94,7 +156,7 @@ Libérer de l'espace sous Windows, pas à pas :
 
 - **Construction.** Chaque fichier de release (`kleaner.exe`, `kleaner-setup.exe`) est construit par GitHub Actions à partir du code source tagué de ce dépôt ([.github/workflows/release.yml](.github/workflows/release.yml)), avec son empreinte SHA-256 publiée à côté. Rien n'est construit ni envoyé à la main.
 - **Rôles.** Committer et relecteur : [Matthieu Izac (Swaksm)](https://github.com/Swaksm), seul mainteneur ; les changements d'autres contributeurs passent par une pull request qu'il relit. Approbateur : Matthieu Izac, qui approuve chaque release.
-- **Confidentialité.** Ce programme ne transmet aucune information à d'autres systèmes en réseau, sauf demande expresse de l'utilisateur ou de la personne qui l'installe ou l'utilise. Son seul accès réseau est la vérification de mise à jour facultative (désactivée par défaut), qui lit la liste publique des versions sur GitHub. [Politique de confidentialité](https://swaks.org/kleaner/privacy/).
+- **Confidentialité.** Ce programme ne transmet aucune information à d'autres systèmes en réseau, sauf demande expresse de l'utilisateur ou de la personne qui l'installe ou l'utilise. Son seul accès réseau automatique est la vérification de mise à jour facultative (désactivée par défaut), qui lit la liste publique des versions sur GitHub ; Windows Update, winget et l'installation d'une mise à jour ne vont en ligne que sur clic. [Politique de confidentialité](https://swaks.org/kleaner/privacy/).
 - **Signature.** Les releases ne sont pas encore signées : voir l'avertissement SmartScreen plus haut.
 
 ## Développement

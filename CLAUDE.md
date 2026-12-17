@@ -1,7 +1,7 @@
 # Kleaner — notes pour les sessions Claude
 
 Nettoyeur Windows gratuit et open source (MIT), par swaks. Exe portable Tauri 2 (Rust) + React/TypeScript.
-Spécification : `SPEC.md` (révisions 1 à 6 en fin de fichier). README généré : `node scripts/gen-readme.cjs .`
+Spécification : `SPEC.md` (révisions 1 à 6 en fin de fichier). README et `llms.txt` générés (ne pas les modifier à la main) : `node scripts/gen-readme.cjs .`
 
 ## Règles non négociables
 
