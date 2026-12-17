@@ -61,6 +61,7 @@ writeFileSync(`${dir}/${id}.locale.en-US.yaml`, [
   "PackageLocale: en-US",
   "Publisher: swaks",
   "PublisherUrl: https://github.com/Swaksm",
+  "PrivacyUrl: https://swaks.org/kleaner/privacy/",
   "PackageName: Kleaner",
   "PackageUrl: https://swaks.org/kleaner/",
   "Moniker: kleaner",
