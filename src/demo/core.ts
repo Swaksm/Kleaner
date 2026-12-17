@@ -1,6 +1,7 @@
 // Remplace @tauri-apps/api/core dans le mode « demo » : des réponses fictives, rien ne touche au disque.
 import { cleaners, demoJournal, drives, estimates, explain, health, leftovers, scanResult, startupView } from "./data";
 import { emit } from "./event";
+import { appUpdates, duplicates, picture, preview, programs, programSizes, systemInfo, windowsUpdates } from "./extras";
 
 export const convertFileSrc = (path: string) => path;
 
@@ -43,9 +44,25 @@ export function invoke<T>(cmd: string, args: Record<string, unknown> = {}): Prom
     case "set_monthly_reminder":
       return ok(undefined);
     case "onedrive_roots":
-    case "list_programs":
-    case "find_duplicates":
+    case "find_shortcuts":
+    case "list_ghosts":
       return ok([]);
+    case "list_programs":
+      return ok(programs());
+    case "program_sizes":
+      return ok(programSizes());
+    case "find_duplicates":
+      return ok(duplicates());
+    case "preview_media":
+      return ok(picture(args.path as string));
+    case "preview_cleaners":
+      return ok(preview(args.ids as string[]));
+    case "system_info":
+      return ok(systemInfo());
+    case "windows_updates":
+      return ok(windowsUpdates());
+    case "app_updates":
+      return ok(appUpdates());
     case "find_advice":
       return ok([
         { kind: "game", path: "D:\\Games\\SteamLibrary\\steamapps\\common\\Big Game", name: "Big Game", size: 38_400_000_000, modified: 1_745_000_000, app_id: 1 },

@@ -1,5 +1,6 @@
 // Données fictives pour les captures d'écran du README (`npm run demo:shots`). Jamais incluses dans l'exe :
 // seul le mode « demo » de Vite remplace les appels à Tauri par ce module.
+import { images } from "./extras";
 import cleanersJson from "../../src-tauri/cleaners.json";
 import knowledgeJson from "../../src-tauri/knowledge.json";
 import type {
@@ -68,7 +69,7 @@ export const scanResult = (): ScanResult => ({
     item("C:\\Windows\\WinSxS", 9.8 * GB, 2),
   ],
   videos: [item(`${HOME}\\Videos\\Holiday 2024.mp4`, 6.8 * GB, 300)],
-  images: [item(`${HOME}\\Pictures\\IMG_2041.jpg`, 4.1 * MB, 120)],
+  images: images(),
   artifacts: [
     { path: `${HOME}\\Projects\\old-site\\node_modules`, kind: "node", size: 1.4 * GB, project: `${HOME}\\Projects\\old-site`, project_modified: now() - 420 * DAY },
     { path: `${HOME}\\Projects\\ml-demo\\.venv`, kind: "python", size: 4.9 * GB, project: `${HOME}\\Projects\\ml-demo`, project_modified: now() - 260 * DAY },
