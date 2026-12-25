@@ -92,6 +92,7 @@ Mesures sur la vraie machine : tests `#[ignore]` (`scan::tests::bench`, `catalog
 
 ## En cours
 
+- **2.0.0** (#7, #8) : wireframes validés le 25/12/2026 (`docs/wireframes/2.0.0.html`, référence des écrans). Ne pas commencer le code ni publier de rc avant le feu vert de swaks.
 - **SignPath** : refusé pour l'instant (il faut plus d'étoiles et de visibilité) ; README sans mention de signature. À redemander plus tard. Une fois acceptée : projet `kleaner`, politique `release-signing`, configuration `portable-exe`, secret et variable dans GitHub (`docs/signing.md`).
 - **E2E en CI** : en lancement manuel. Sur les machines GitHub, WebView2 n'ouvre pas son port de débogage (« DevToolsActivePort file doesn't exist ») alors que l'exe démarre. En local, tout passe.
 - **Jamais testés en vrai** : nettoyages lourds (Windows.old, DISM, hibernation, points de restauration, CompactOS), création d'un point de restauration avant nettoyage lourd, retrait d'une appli préinstallée, recherche Windows Update, mise à jour d'une appli par winget, restauration et OneDrive dans l'exe.
