@@ -48,6 +48,7 @@ export function Cleanup({ quick = false, onQuickDone }: { quick?: boolean; onQui
   const [results, setResults] = useState<CleanReport[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showEmpty, setShowEmpty] = useState(false);
+  const [program, setProgram] = useState("");
   // Espace libre des disques avant / après le dernier nettoyage (carte de fin).
   const [drives, setDrives] = useState<{ before: DriveInfo[]; after: DriveInfo[] } | null>(null);
   const doneRef = useRef<HTMLDivElement>(null);
@@ -283,7 +284,14 @@ export function Cleanup({ quick = false, onQuickDone }: { quick?: boolean; onQui
         // Logiciel absent ou cache déjà vide : masqué, sauf si l'utilisateur veut tout voir.
         // Les éléments admin non estimés restent visibles (on ne sait pas encore s'ils sont vides).
         const empty = (c: Cleaner) => !!estimates && !(c.admin && !view.elevated) && (estimates.get(c.id)?.bytes ?? 0) === 0;
-        const items = showEmpty ? all : all.filter((c) => !empty(c));
+        const shown = showEmpty ? all : all.filter((c) => !empty(c));
+        // Catalogue communautaire : long, donc trié par programme et filtrable. La sélection cachée par le filtre est gardée.
+        const items =
+          g === "community"
+            ? shown
+                .filter((c) => tx(c.label).toLowerCase().includes(program.trim().toLowerCase()))
+                .sort((a, b) => tx(a.label).localeCompare(tx(b.label), lang))
+            : shown;
         if (all.length === 0) return null;
         const bytes = items.reduce((n, c) => n + (estimates?.get(c.id)?.bytes ?? 0), 0);
         const ticked = items.filter((c) => selected.has(c.id)).length;
@@ -291,7 +299,10 @@ export function Cleanup({ quick = false, onQuickDone }: { quick?: boolean; onQui
         return (
           <Card key={g} title={t(`group.${g}` as Key)} fold={{ id: `cleanup-${g}`, summary }}>
             {g === "community" && <p className="muted">{t("cleanup.communityIntro")}</p>}
-            {items.length === 0 && <p className="muted">{t("cleanup.nothing")}</p>}
+            {g === "community" && shown.length > 0 && (
+              <input className="search" type="search" value={program} placeholder={t("programs.search")} aria-label={t("programs.search")} onChange={(e) => setProgram(e.target.value)} />
+            )}
+            {items.length === 0 && <p className="muted">{t(shown.length > 0 ? "filter.none" : "cleanup.nothing")}</p>}
             {items.map((c) => (
               <CleanerCard
                 key={c.id}

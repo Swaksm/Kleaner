@@ -120,6 +120,9 @@ pub struct Cleaner {
     /// Si non vide, seuls les fichiers dont le nom correspond sont supprimés (jokers `*` `?`).
     #[serde(default)]
     pub only: Vec<String>,
+    /// Fichiers à garder : `dossier\motif`, ce dossier et ses sous-dossiers (`ExcludeKey` de Winapp2).
+    #[serde(default)]
+    pub exclude: Vec<String>,
     /// Ne supprime que les fichiers plus vieux que ça (ex. temporaires d'un installeur en cours).
     #[serde(default)]
     pub older_than_hours: u64,
@@ -249,6 +252,8 @@ struct Walk<'a> {
     entry: &'a Cleaner,
     roots: &'a [PathBuf],
     cutoff: Option<SystemTime>,
+    /// `entry.exclude` avec les variables remplacées, sous-dossiers compris.
+    exclude: Vec<String>,
     dry_run: bool,
     report: CleanReport,
     /// Simulation : chemins et tailles de ce qui serait supprimé.
@@ -260,7 +265,14 @@ impl Walk<'_> {
         let name = p.file_name().map(|n| n.to_string_lossy()).unwrap_or_default();
         let name_ok = self.entry.only.is_empty() || self.entry.only.iter().any(|pat| wildcard(pat, &name));
         let age_ok = self.cutoff.is_none_or(|c| m.modified().is_ok_and(|t| t < c));
-        name_ok && age_ok
+        name_ok && age_ok && !self.excluded(p)
+    }
+
+    fn excluded(&self, p: &Path) -> bool {
+        !self.exclude.is_empty() && {
+            let p = p.to_string_lossy();
+            self.exclude.iter().any(|x| wildcard(x, &p))
+        }
     }
 
     /// Garde vérifiée sur le fichier ouvert, puis suppression de ce même fichier (lecture seule comprise) :
@@ -362,6 +374,18 @@ fn walk_paths(entry: &Cleaner, dry_run: bool, progress: &mut DeleteProgress<'_>)
     walk_roots(entry, &roots, dry_run, false, progress).0
 }
 
+/// `dossier\motif` → le motif dans ce dossier, et à toute profondeur dessous. `None` si une variable manque.
+fn expand_excludes(list: &[String]) -> Option<Vec<String>> {
+    let mut out = Vec::new();
+    for x in list {
+        let x = expand_env(x)?;
+        let (dir, name) = x.rsplit_once('\\')?;
+        out.push(format!("{dir}\\*\\{name}"));
+        out.push(x);
+    }
+    Some(out)
+}
+
 fn walk_roots(
     entry: &Cleaner,
     roots: &[PathBuf],
@@ -372,7 +396,9 @@ fn walk_roots(
     let report = CleanReport { id: entry.id.clone(), ..Default::default() };
     let cutoff = (entry.older_than_hours > 0)
         .then(|| SystemTime::now() - Duration::from_secs(entry.older_than_hours * 3600));
-    let mut w = Walk { entry, roots, cutoff, dry_run, report, listed: list.then(Vec::new) };
+    // Une exclusion illisible : on ne touche à rien plutôt que de supprimer ce qu'elle protège.
+    let Some(exclude) = expand_excludes(&entry.exclude) else { return (report, Vec::new()) };
+    let mut w = Walk { entry, roots, cutoff, exclude, dry_run, report, listed: list.then(Vec::new) };
     for r in roots {
         if !dry_run {
             progress(r, &w.report);
@@ -842,6 +868,22 @@ mod tests {
         assert_eq!(fs::read_dir(&root).unwrap().count(), 0, "contenu vidé");
         let log = journal::read_last(&journal_dir(&s), 1).unwrap();
         assert_eq!((log[0].action.as_str(), log[0].bytes), ("clean:test", 150));
+    }
+
+    #[test]
+    fn excluded_files_are_kept_at_any_depth() {
+        let s = Sandbox::new("exclude");
+        let root = s.0.join("cache");
+        let keep = [s.file("cache/keep.dat", 1), s.file("cache/a/b/KEEP.dat", 1), s.file("cache/vault/x/y.bin", 1)];
+        let gone = [s.file("cache/a.bin", 1), s.file("cache/a/notkeep.dat", 1)];
+        let mut c = cleaner(vec![root.display().to_string()]);
+        c.exclude = vec![format!(r"{}\keep.dat", root.display()), format!(r"{}\vault\*", root.display())];
+        assert_eq!(preview(&c).0.files, 2, "la simulation suit les exclusions");
+        execute(&c, &journal_dir(&s), &mut |_, _| {}).unwrap();
+        assert!(keep.iter().all(|p| p.exists()) && gone.iter().all(|p| !p.exists()));
+        c.exclude = vec![r"%KLEANER_NOPE_VAR%\x".into()];
+        assert_eq!(execute(&c, &journal_dir(&s), &mut |_, _| {}).unwrap().files, 0, "exclusion illisible : rien");
+        assert!(keep.iter().all(|p| p.exists()));
     }
 
     #[test]

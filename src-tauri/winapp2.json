@@ -1,7 +1,7 @@
 {
   "source": "https://github.com/MoscaDotTo/Winapp2",
   "license": "CC-BY-SA-4.0",
-  "version": "260915",
+  "version": "261121",
   "entries": [
     {
       "id": "w2-thunderbird-telemetry",
@@ -49,6 +49,7 @@
       "id": "w2-1browser-telemetry-2",
       "label": "1Browser Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\1browser\\1browser\\User Data",
         "%LOCALAPPDATA%\\1browser\\1browser\\User Data\\*"
       ],
       "only": [
@@ -61,6 +62,19 @@
       "id": "w2-1browser-telemetry-3",
       "label": "1Browser Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\1browser\\1browser\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-1browser-telemetry-4",
+      "label": "1Browser Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\1browser\\1browser\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\1browser\\1browser\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\1browser\\1browser\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\1browser\\1browser\\User Data\\Crashpad"
@@ -105,6 +119,18 @@
       "id": "w2-4team-mom",
       "label": "4Team MOM",
       "paths": [
+        "%APPDATA%\\4Team\\MOM"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-4team-mom-2",
+      "label": "4Team MOM",
+      "paths": [
         "%APPDATA%\\4Team\\MOM\\Logs"
       ],
       "only": [],
@@ -113,6 +139,18 @@
     },
     {
       "id": "w2-4team-ost2",
+      "label": "4Team OST2",
+      "paths": [
+        "%APPDATA%\\4Team\\Ost2"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-4team-ost2-2",
       "label": "4Team OST2",
       "paths": [
         "%APPDATA%\\4Team\\Ost2\\Logs"
@@ -125,6 +163,18 @@
       "id": "w2-4team-pstmerger",
       "label": "4Team PSTMerger",
       "paths": [
+        "%APPDATA%\\4Team\\PSTMerger"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-4team-pstmerger-2",
+      "label": "4Team PSTMerger",
+      "paths": [
         "%APPDATA%\\4Team\\PSTMerger\\Logs"
       ],
       "only": [],
@@ -133,6 +183,18 @@
     },
     {
       "id": "w2-4team-pstmover",
+      "label": "4Team PSTMover",
+      "paths": [
+        "%APPDATA%\\4Team\\PSTMover"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-4team-pstmover-2",
       "label": "4Team PSTMover",
       "paths": [
         "%APPDATA%\\4Team\\PSTMover\\Logs"
@@ -145,6 +207,18 @@
       "id": "w2-4team-pstsplitter",
       "label": "4Team PSTSplitter",
       "paths": [
+        "%APPDATA%\\4Team\\PSTSplitter"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-4team-pstsplitter-2",
+      "label": "4Team PSTSplitter",
+      "paths": [
         "%APPDATA%\\4Team\\PSTSplitter\\Logs"
       ],
       "only": [],
@@ -155,6 +229,18 @@
       "id": "w2-4team-vcardwizard",
       "label": "4Team vCardWizard",
       "paths": [
+        "%APPDATA%\\4Team\\vCardWizard"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-4team-vcardwizard-2",
+      "label": "4Team vCardWizard",
+      "paths": [
         "%APPDATA%\\4Team\\vCardWizard\\Logs"
       ],
       "only": [],
@@ -163,6 +249,18 @@
     },
     {
       "id": "w2-4team-workgroupcalendar",
+      "label": "4Team WorkgroupCalendar",
+      "paths": [
+        "%APPDATA%\\4Team\\WorkgroupCalendar"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-4team-workgroupcalendar-2",
       "label": "4Team WorkgroupCalendar",
       "paths": [
         "%APPDATA%\\4Team\\WorkgroupCalendar\\Logs"
@@ -187,6 +285,7 @@
       "id": "w2-360-secure-browser-telemetry-2",
       "label": "360 Secure Browser Telemetry",
       "paths": [
+        "%APPDATA%\\360se6\\User Data",
         "%APPDATA%\\360se6\\User Data\\*"
       ],
       "only": [
@@ -199,6 +298,19 @@
       "id": "w2-360-secure-browser-telemetry-3",
       "label": "360 Secure Browser Telemetry",
       "paths": [
+        "%APPDATA%\\360se6\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-360-secure-browser-telemetry-4",
+      "label": "360 Secure Browser Telemetry",
+      "paths": [
+        "%APPDATA%\\360se6\\User Data\\*BrowserMetrics",
         "%APPDATA%\\360se6\\User Data\\*\\WebRTC Logs",
         "%APPDATA%\\360se6\\User Data\\Crash Reports",
         "%APPDATA%\\360se6\\User Data\\Crashpad"
@@ -292,30 +404,6 @@
       "flat": true
     },
     {
-      "id": "w2-abelssoft-antilogger",
-      "label": "Abelssoft AntiLogger",
-      "paths": [
-        "%LOCALAPPDATA%\\Abelssoft\\AntiLogger"
-      ],
-      "only": [
-        "*.log"
-      ],
-      "admin": false,
-      "flat": true
-    },
-    {
-      "id": "w2-abelssoft-antiransomware",
-      "label": "Abelssoft AntiRansomware",
-      "paths": [
-        "%LOCALAPPDATA%\\Abelssoft\\AntiRansomware"
-      ],
-      "only": [
-        "*.log"
-      ],
-      "admin": false,
-      "flat": true
-    },
-    {
       "id": "w2-abelssoft-checkdrive",
       "label": "Abelssoft CheckDrive",
       "paths": [
@@ -368,18 +456,6 @@
       "label": "Abelssoft Easy PDF",
       "paths": [
         "%LOCALAPPDATA%\\Abelssoft\\Abelssoft Easy PDF"
-      ],
-      "only": [
-        "*.log"
-      ],
-      "admin": false,
-      "flat": true
-    },
-    {
-      "id": "w2-abelssoft-easyfirewall",
-      "label": "Abelssoft EasyFirewall",
-      "paths": [
-        "%LOCALAPPDATA%\\Abelssoft\\EasyFirewall"
       ],
       "only": [
         "*.log"
@@ -494,6 +570,30 @@
       "flat": true
     },
     {
+      "id": "w2-abelssoft-happycard",
+      "label": "Abelssoft HappyCard",
+      "paths": [
+        "%LOCALAPPDATA%\\Abelssoft\\HappyCard"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-abelssoft-jetdrive",
+      "label": "Abelssoft JetDrive",
+      "paths": [
+        "%LOCALAPPDATA%\\Abelssoft\\JetDrive"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-abelssoft-keydepot",
       "label": "Abelssoft KeyDepot",
       "paths": [
@@ -508,18 +608,6 @@
       "label": "Abelssoft KeyDepot",
       "paths": [
         "%LOCALAPPDATA%\\Abelssoft\\KeyDepot"
-      ],
-      "only": [
-        "*.log"
-      ],
-      "admin": false,
-      "flat": true
-    },
-    {
-      "id": "w2-abelssoft-malwareterminator",
-      "label": "Abelssoft MalwareTerminator",
-      "paths": [
-        "%APPDATA%\\Abelssoft\\MalwareTerminator"
       ],
       "only": [
         "*.log"
@@ -579,6 +667,7 @@
       "id": "w2-abelssoft-photastic",
       "label": "Abelssoft Photastic",
       "paths": [
+        "%LOCALAPPDATA%\\Abelssoft\\Photastic",
         "%ProgramData%\\Abelssoft\\Photastic"
       ],
       "only": [
@@ -683,10 +772,23 @@
       "flat": true
     },
     {
+      "id": "w2-abelssoft-ssd-fresh",
+      "label": "Abelssoft SSD Fresh",
+      "paths": [
+        "%LOCALAPPDATA%\\Abelssoft\\SSD Fresh"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-abelssoft-startupstar",
       "label": "Abelssoft StartupStar",
       "paths": [
-        "%APPDATA%\\AbelsSoft\\StartupStar"
+        "%APPDATA%\\AbelsSoft\\StartupStar",
+        "%LOCALAPPDATA%\\Abelssoft\\StartupStar"
       ],
       "only": [
         "*.log"
@@ -943,18 +1045,6 @@
       "only": [],
       "admin": false,
       "flat": true
-    },
-    {
-      "id": "w2-ad-aware-antivirus",
-      "label": "Ad-Aware Antivirus",
-      "paths": [
-        "%APPDATA%\\Ad-Aware Antivirus\\Logs",
-        "%ProgramData%\\Ad-Aware Antivirus\\Logs",
-        "%ProgramData%\\Lavasoft\\AntiMalware\\Logs"
-      ],
-      "only": [],
-      "admin": true,
-      "flat": false
     },
     {
       "id": "w2-ad-fundum",
@@ -1343,6 +1433,7 @@
       "label": "Adobe Photoshop",
       "paths": [
         "%APPDATA%\\Adobe\\Adobe Photoshop*\\*Cache",
+        "%APPDATA%\\Adobe\\UXP\\PluginsStorage\\PHSP\\26\\Shared\\EBWebView\\*BrowserMetrics",
         "%APPDATA%\\Adobe\\UXP\\PluginsStorage\\PHSP\\26\\Shared\\EBWebView\\*Cache*",
         "%APPDATA%\\Adobe\\UXP\\PluginsStorage\\PHSP\\26\\Shared\\EBWebView\\Crash Reports",
         "%APPDATA%\\Adobe\\UXP\\PluginsStorage\\PHSP\\26\\Shared\\EBWebView\\Crashpad",
@@ -1366,6 +1457,31 @@
       "only": [],
       "admin": false,
       "flat": true
+    },
+    {
+      "id": "w2-adobe-photoshop-3",
+      "label": "Adobe Photoshop",
+      "paths": [
+        "%APPDATA%\\Adobe\\UXP\\PluginsStorage\\PHSP\\26\\Shared\\EBWebView",
+        "%APPDATA%\\Adobe\\UXP\\PluginsStorage\\PHSP\\26\\Shared\\EBWebView\\Default"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-adobe-photoshop-4",
+      "label": "Adobe Photoshop",
+      "paths": [
+        "%APPDATA%\\Adobe\\UXP\\PluginsStorage\\PHSP\\26\\Shared\\EBWebView"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
     },
     {
       "id": "w2-adobe-premiere-elements",
@@ -1433,6 +1549,18 @@
       "id": "w2-adobe-premiere-rush",
       "label": "Adobe Premiere Rush",
       "paths": [
+        "%APPDATA%\\Adobe\\Premiere Rush\\*"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-adobe-premiere-rush-2",
+      "label": "Adobe Premiere Rush",
+      "paths": [
         "%APPDATA%\\Adobe\\Premiere Rush\\*\\logs"
       ],
       "only": [],
@@ -1455,6 +1583,18 @@
       "id": "w2-affinity-designer",
       "label": "Affinity Designer",
       "paths": [
+        "%APPDATA%\\Affinity\\Designer\\*"
+      ],
+      "only": [
+        "Log.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-affinity-designer-2",
+      "label": "Affinity Designer",
+      "paths": [
         "%APPDATA%\\Affinity\\Designer\\*\\CrashReports"
       ],
       "only": [],
@@ -1469,18 +1609,6 @@
       ],
       "only": [],
       "admin": true,
-      "flat": true
-    },
-    {
-      "id": "w2-ahnlab-v3-lite",
-      "label": "AhnLab V3 Lite",
-      "paths": [
-        "%USERPROFILE%\\AppData\\LocalLow\\AhnLab\\V3Lite"
-      ],
-      "only": [
-        "*.log"
-      ],
-      "admin": false,
       "flat": true
     },
     {
@@ -1522,6 +1650,18 @@
       "label": "Alchemy Mindworks GIF Construction Set",
       "paths": [
         "%APPDATA%\\Alchemy Mindworks\\Up To Date\\images"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-algorius-net-viewer",
+      "label": "Algorius Net Viewer",
+      "paths": [
+        "%LOCALAPPDATA%\\Algorius\\Algorius Net Viewer"
       ],
       "only": [
         "*.log"
@@ -1589,6 +1729,111 @@
       "flat": true
     },
     {
+      "id": "w2-amazon-kindle-for-pc",
+      "label": "Amazon Kindle for PC",
+      "paths": [
+        "%LOCALAPPDATA%\\Amazon\\Kindle\\Cache"
+      ],
+      "only": [],
+      "exclude": [
+        "%LOCALAPPDATA%\\Amazon\\Kindle\\Cache\\plugins\\*\\*.db"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-amazon-kindle-for-pc-2",
+      "label": "Amazon Kindle for PC",
+      "paths": [
+        "%LOCALAPPDATA%\\Amazon\\Kindle\\crashdump"
+      ],
+      "only": [],
+      "exclude": [
+        "%LOCALAPPDATA%\\Amazon\\Kindle\\Cache\\plugins\\*\\*.db"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-amazon-kindle-for-pc-3",
+      "label": "Amazon Kindle for PC",
+      "paths": [
+        "%LOCALAPPDATA%\\Amazon\\Kindle\\Logs"
+      ],
+      "only": [
+        "*.txt"
+      ],
+      "exclude": [
+        "%LOCALAPPDATA%\\Amazon\\Kindle\\Cache\\plugins\\*\\*.db"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-amazon-music",
+      "label": "Amazon Music",
+      "paths": [
+        "%LOCALAPPDATA%\\Amazon Music\\Crash Dumps",
+        "%LOCALAPPDATA%\\Amazon Music\\Logs",
+        "%LOCALAPPDATA%\\Amazon Music\\data\\Hammer Cache",
+        "%LOCALAPPDATA%\\Amazon Music\\data\\S*Cache"
+      ],
+      "only": [],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-amazon-music-2",
+      "label": "Amazon Music",
+      "paths": [
+        "%LOCALAPPDATA%\\Amazon Music\\data\\App Cache"
+      ],
+      "only": [
+        "*-journal",
+        "ChromeDWriteFontCache",
+        "data_*",
+        "f_*",
+        "index"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-amazon-music-3",
+      "label": "Amazon Music",
+      "paths": [
+        "%LOCALAPPDATA%\\Amazon Music\\data\\App Cache\\*Cache"
+      ],
+      "only": [],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-amazon-music-4",
+      "label": "Amazon Music",
+      "paths": [
+        "%LOCALAPPDATA%\\Amazon Music\\data\\Artwork Cache"
+      ],
+      "only": [
+        "*.jpg",
+        "*.png"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-amazon-music-5",
+      "label": "Amazon Music",
+      "paths": [
+        "%LOCALAPPDATA%\\Amazon Music\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-amd",
       "label": "AMD",
       "paths": [
@@ -1626,6 +1871,16 @@
         "*.log"
       ],
       "admin": true,
+      "flat": true
+    },
+    {
+      "id": "w2-amid-evil",
+      "label": "AMID EVIL",
+      "paths": [
+        "%LOCALAPPDATA%\\AmidEvil\\Saved\\Logs"
+      ],
+      "only": [],
+      "admin": false,
       "flat": true
     },
     {
@@ -1746,6 +2001,18 @@
       "flat": false
     },
     {
+      "id": "w2-amoyshare-tuneber-3",
+      "label": "AmoyShare TuneBer",
+      "paths": [
+        "%LOCALAPPDATA%\\TuneBer*\\Cache\\BrowserMetrics"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-and-yet-it-moves",
       "label": "And Yet It Moves",
       "paths": [
@@ -1812,6 +2079,18 @@
       "flat": true
     },
     {
+      "id": "w2-annie-s-millions",
+      "label": "Annie's Millions",
+      "paths": [
+        "%APPDATA%\\PoBros\\Annies Millions"
+      ],
+      "only": [
+        "logfile.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-anno-2070",
       "label": "ANNO 2070",
       "paths": [
@@ -1866,6 +2145,30 @@
       ],
       "only": [],
       "admin": true,
+      "flat": true
+    },
+    {
+      "id": "w2-anvsoft-any-audio-converter",
+      "label": "AnvSoft Any Audio Converter",
+      "paths": [
+        "%APPDATA%\\AnvSoft\\Any Audio Converter"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-anvsoft-any-dvd-converter",
+      "label": "AnvSoft Any DVD Converter",
+      "paths": [
+        "%APPDATA%\\AnvSoft\\Any DVD Converter Professional"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
       "flat": true
     },
     {
@@ -1929,6 +2232,18 @@
       "flat": false
     },
     {
+      "id": "w2-anymp4-dvd-ripper",
+      "label": "AnyMP4 DVD Ripper",
+      "paths": [
+        "%LOCALAPPDATA%\\AnyMP4 Studio\\AnyMP4 DVD Ripper"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-aol-shield-telemetry",
       "label": "AOL Shield Telemetry",
       "paths": [
@@ -1944,6 +2259,7 @@
       "id": "w2-aol-shield-telemetry-2",
       "label": "AOL Shield Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\AOL\\AOL Shield\\User Data",
         "%LOCALAPPDATA%\\AOL\\AOL Shield\\User Data\\*"
       ],
       "only": [
@@ -1956,6 +2272,19 @@
       "id": "w2-aol-shield-telemetry-3",
       "label": "AOL Shield Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\AOL\\AOL Shield\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-aol-shield-telemetry-4",
+      "label": "AOL Shield Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\AOL\\AOL Shield\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\AOL\\AOL Shield\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\AOL\\AOL Shield\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\AOL\\AOL Shield\\User Data\\Crashpad",
@@ -1999,6 +2328,18 @@
     },
     {
       "id": "w2-apowersoft-apowermirror",
+      "label": "Apowersoft ApowerMirror",
+      "paths": [
+        "%APPDATA%\\Apowersoft\\ApowerMirror"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-apowersoft-apowermirror-2",
       "label": "Apowersoft ApowerMirror",
       "paths": [
         "%APPDATA%\\Apowersoft\\ApowerMirror\\log"
@@ -2094,6 +2435,32 @@
       "id": "w2-apowersoft-gitmind-2",
       "label": "Apowersoft GitMind",
       "paths": [
+        "%APPDATA%\\Apowersoft\\GitMind\\webview\\EBWebView",
+        "%APPDATA%\\Apowersoft\\GitMind\\webview\\EBWebView\\Default"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-apowersoft-gitmind-3",
+      "label": "Apowersoft GitMind",
+      "paths": [
+        "%APPDATA%\\Apowersoft\\GitMind\\webview\\EBWebView"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-apowersoft-gitmind-4",
+      "label": "Apowersoft GitMind",
+      "paths": [
+        "%APPDATA%\\Apowersoft\\GitMind\\webview\\EBWebView\\*BrowserMetrics",
         "%APPDATA%\\Apowersoft\\GitMind\\webview\\EBWebView\\*Cache*",
         "%APPDATA%\\Apowersoft\\GitMind\\webview\\EBWebView\\Crash Reports",
         "%APPDATA%\\Apowersoft\\GitMind\\webview\\EBWebView\\Crashpad",
@@ -2153,6 +2520,18 @@
         "%APPDATA%\\Apowersoft\\Streaming Audio Recorder\\log"
       ],
       "only": [],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-apple-itunes",
+      "label": "Apple iTunes",
+      "paths": [
+        "%APPDATA%\\Apple Computer\\iTunes"
+      ],
+      "only": [
+        "*.log"
+      ],
       "admin": false,
       "flat": true
     },
@@ -2227,6 +2606,7 @@
       "label": "Ashampoo Action Click",
       "paths": [
         "%LOCALAPPDATA%\\Action Click\\Logs",
+        "%LOCALAPPDATA%\\ActionClick.WebView2\\EBWebView\\*BrowserMetrics",
         "%LOCALAPPDATA%\\ActionClick.WebView2\\EBWebView\\*Cache*",
         "%LOCALAPPDATA%\\ActionClick.WebView2\\EBWebView\\Crash Reports",
         "%LOCALAPPDATA%\\ActionClick.WebView2\\EBWebView\\Crashpad",
@@ -2236,6 +2616,31 @@
         "%LOCALAPPDATA%\\ActionClick.WebView2\\EBWebView\\Default\\WebRTC Logs"
       ],
       "only": [],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-ashampoo-action-click-2",
+      "label": "Ashampoo Action Click",
+      "paths": [
+        "%LOCALAPPDATA%\\ActionClick.WebView2\\EBWebView",
+        "%LOCALAPPDATA%\\ActionClick.WebView2\\EBWebView\\Default"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-ashampoo-action-click-3",
+      "label": "Ashampoo Action Click",
+      "paths": [
+        "%LOCALAPPDATA%\\ActionClick.WebView2\\EBWebView"
+      ],
+      "only": [
+        "*.pma"
+      ],
       "admin": false,
       "flat": false
     },
@@ -2253,6 +2658,32 @@
       "id": "w2-ashampoo-app-2",
       "label": "Ashampoo App",
       "paths": [
+        "%LOCALAPPDATA%\\Ashampoo\\Ashampoo App\\webview\\EBWebView",
+        "%LOCALAPPDATA%\\Ashampoo\\Ashampoo App\\webview\\EBWebView\\Default"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-ashampoo-app-3",
+      "label": "Ashampoo App",
+      "paths": [
+        "%LOCALAPPDATA%\\Ashampoo\\Ashampoo App\\webview\\EBWebView"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-ashampoo-app-4",
+      "label": "Ashampoo App",
+      "paths": [
+        "%LOCALAPPDATA%\\Ashampoo\\Ashampoo App\\webview\\EBWebView\\*BrowserMetrics",
         "%LOCALAPPDATA%\\Ashampoo\\Ashampoo App\\webview\\EBWebView\\*Cache*",
         "%LOCALAPPDATA%\\Ashampoo\\Ashampoo App\\webview\\EBWebView\\Crash Reports",
         "%LOCALAPPDATA%\\Ashampoo\\Ashampoo App\\webview\\EBWebView\\Crashpad",
@@ -2269,6 +2700,32 @@
       "id": "w2-ashampoo-money",
       "label": "Ashampoo Money",
       "paths": [
+        "%LOCALAPPDATA%\\com.ashampoo.money\\EBWebView",
+        "%LOCALAPPDATA%\\com.ashampoo.money\\EBWebView\\Default"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-ashampoo-money-2",
+      "label": "Ashampoo Money",
+      "paths": [
+        "%LOCALAPPDATA%\\com.ashampoo.money\\EBWebView"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-ashampoo-money-3",
+      "label": "Ashampoo Money",
+      "paths": [
+        "%LOCALAPPDATA%\\com.ashampoo.money\\EBWebView\\*BrowserMetrics",
         "%LOCALAPPDATA%\\com.ashampoo.money\\EBWebView\\*Cache*",
         "%LOCALAPPDATA%\\com.ashampoo.money\\EBWebView\\Crash Reports",
         "%LOCALAPPDATA%\\com.ashampoo.money\\EBWebView\\Crashpad",
@@ -2355,6 +2812,35 @@
         "*.log"
       ],
       "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-asus",
+      "label": "ASUS",
+      "paths": [
+        "%ProgramData%\\ASUS\\ASUS System Control Interface\\AsusSoftwareManager\\AsusLiveUpdate\\Log"
+      ],
+      "only": [
+        "*_logtrack.txt"
+      ],
+      "exclude": [
+        "%ProgramData%\\ASUS\\*\\install.log"
+      ],
+      "admin": true,
+      "flat": true
+    },
+    {
+      "id": "w2-asus-2",
+      "label": "ASUS",
+      "paths": [
+        "%ProgramData%\\ASUS\\ASUS System Control Interface\\AsusSoftwareManager\\AsusLiveUpdate\\Temp",
+        "%ProgramData%\\ASUS\\ASUS System Control Interface\\log"
+      ],
+      "only": [],
+      "exclude": [
+        "%ProgramData%\\ASUS\\*\\install.log"
+      ],
+      "admin": true,
       "flat": true
     },
     {
@@ -2576,64 +3062,6 @@
       "flat": true
     },
     {
-      "id": "w2-avg",
-      "label": "AVG",
-      "paths": [
-        "%LOCALAPPDATA%\\Avg\\Log"
-      ],
-      "only": [],
-      "admin": false,
-      "flat": false
-    },
-    {
-      "id": "w2-avg-antivirus",
-      "label": "AVG AntiVirus",
-      "paths": [
-        "%APPDATA%\\AVG\\Antivirus\\cache"
-      ],
-      "only": [
-        "ChromeDWriteFontCache"
-      ],
-      "admin": false,
-      "flat": true
-    },
-    {
-      "id": "w2-avg-antivirus-2",
-      "label": "AVG AntiVirus",
-      "paths": [
-        "%APPDATA%\\AVG\\Antivirus\\log",
-        "%ProgramData%\\AVG\\Antivirus\\SWCUData\\Cache",
-        "%ProgramData%\\AVG\\Persistent Data\\Antivirus\\Logs"
-      ],
-      "only": [],
-      "admin": true,
-      "flat": false
-    },
-    {
-      "id": "w2-avg-antivirus-3",
-      "label": "AVG AntiVirus",
-      "paths": [
-        "%LOCALAPPDATA%\\MFAData\\logs"
-      ],
-      "only": [
-        "*.log*"
-      ],
-      "admin": false,
-      "flat": true
-    },
-    {
-      "id": "w2-avg-antivirus-4",
-      "label": "AVG AntiVirus",
-      "paths": [
-        "%ProgramData%\\AVG\\Antivirus\\log"
-      ],
-      "only": [
-        "*.log"
-      ],
-      "admin": true,
-      "flat": true
-    },
-    {
       "id": "w2-avg-pc-tuneup",
       "label": "AVG PC TuneUp",
       "paths": [
@@ -2653,8 +3081,7 @@
         "%APPDATA%\\AVG\\AWL*\\CrashDumps",
         "%APPDATA%\\AVG\\TuneUp\\log",
         "%APPDATA%\\TuneUp Software\\TuneUp Utilities\\CrashDumps",
-        "%ProgramData%\\AVG\\AVG TuneUp\\log",
-        "%ProgramData%\\AVG\\Icarus\\Logs"
+        "%ProgramData%\\AVG\\AVG TuneUp\\log"
       ],
       "only": [],
       "admin": true,
@@ -2705,6 +3132,7 @@
       "id": "w2-avg-secure-browser-telemetry-2",
       "label": "AVG Secure Browser Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\AVG\\Browser\\User Data",
         "%LOCALAPPDATA%\\AVG\\Browser\\User Data\\*"
       ],
       "only": [
@@ -2717,6 +3145,19 @@
       "id": "w2-avg-secure-browser-telemetry-3",
       "label": "AVG Secure Browser Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\AVG\\Browser\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-avg-secure-browser-telemetry-4",
+      "label": "AVG Secure Browser Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\AVG\\Browser\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\AVG\\Browser\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\AVG\\Browser\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\AVG\\Browser\\User Data\\Crashpad"
@@ -2759,7 +3200,31 @@
       "flat": false
     },
     {
+      "id": "w2-avs-audio-converter",
+      "label": "AVS Audio Converter",
+      "paths": [
+        "%APPDATA%\\AVS4YOU\\AVSAudioConverter*"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-avs-audio-editor",
+      "label": "AVS Audio Editor",
+      "paths": [
+        "%APPDATA%\\AVS4YOU\\AVSAudioEditor"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-avs-audio-editor-2",
       "label": "AVS Audio Editor",
       "paths": [
         "%APPDATA%\\AVS4YOU\\AVSAudioEditor\\Temp"
@@ -2843,6 +3308,19 @@
     },
     {
       "id": "w2-battle-net-2",
+      "label": "Battle.net",
+      "paths": [
+        "%LOCALAPPDATA%\\Blizzard Entertainment\\System Survey"
+      ],
+      "only": [
+        "*.log",
+        "log.txt"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-battle-net-3",
       "label": "Battle.net",
       "paths": [
         "%ProgramData%\\Battle.net_components\\battlenet_helpersvc\\Logs"
@@ -2940,6 +3418,35 @@
       "flat": true
     },
     {
+      "id": "w2-blackbeltprivacy-darknet",
+      "label": "BlackBeltPrivacy DarkNet",
+      "paths": [
+        "%LOCALAPPDATA%\\BlackBeltPrivacy\\DarkNet\\logs",
+        "%LOCALAPPDATA%\\BlackBeltPrivacy\\Logs"
+      ],
+      "only": [],
+      "exclude": [
+        "%LOCALAPPDATA%\\BlackBeltPrivacy\\Docs\\readme.pdf"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-blackbeltprivacy-darknet-2",
+      "label": "BlackBeltPrivacy DarkNet",
+      "paths": [
+        "%LOCALAPPDATA%\\BlackBeltPrivacy\\MicroSip"
+      ],
+      "only": [
+        "MicroSIP.log"
+      ],
+      "exclude": [
+        "%LOCALAPPDATA%\\BlackBeltPrivacy\\Docs\\readme.pdf"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-blackmagic-design-davinci-resolve",
       "label": "Blackmagic Design DaVinci Resolve",
       "paths": [
@@ -2948,6 +3455,16 @@
       ],
       "only": [],
       "admin": true,
+      "flat": false
+    },
+    {
+      "id": "w2-bloodstained-ritual-of-the-night",
+      "label": "Bloodstained: Ritual of the Night",
+      "paths": [
+        "%LOCALAPPDATA%\\BloodstainedRotN\\Saved\\Logs"
+      ],
+      "only": [],
+      "admin": false,
       "flat": false
     },
     {
@@ -3045,6 +3562,7 @@
       "label": "BriskBard Telemetry",
       "paths": [
         "%LOCALAPPDATA%\\BriskBard\\*",
+        "%LOCALAPPDATA%\\BriskBard\\WebView\\UserData\\EBWebView",
         "%LOCALAPPDATA%\\BriskBard\\WebView\\UserData\\EBWebView\\*"
       ],
       "only": [
@@ -3057,9 +3575,11 @@
       "id": "w2-briskbard-telemetry-2",
       "label": "BriskBard Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\BriskBard\\*BrowserMetrics",
         "%LOCALAPPDATA%\\BriskBard\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\BriskBard\\Crash Reports",
         "%LOCALAPPDATA%\\BriskBard\\Crashpad",
+        "%LOCALAPPDATA%\\BriskBard\\WebView\\UserData\\EBWebView\\*BrowserMetrics",
         "%LOCALAPPDATA%\\BriskBard\\WebView\\UserData\\EBWebView\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\BriskBard\\WebView\\UserData\\EBWebView\\Crash Reports",
         "%LOCALAPPDATA%\\BriskBard\\WebView\\UserData\\EBWebView\\Crashpad"
@@ -3079,6 +3599,18 @@
       ],
       "admin": false,
       "flat": true
+    },
+    {
+      "id": "w2-briskbard-telemetry-4",
+      "label": "BriskBard Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\BriskBard\\WebView\\UserData\\EBWebView"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
     },
     {
       "id": "w2-broforce",
@@ -3118,6 +3650,7 @@
       "id": "w2-browseros-telemetry-2",
       "label": "BrowserOS Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\BrowserOS\\BrowserOS\\User Data",
         "%LOCALAPPDATA%\\BrowserOS\\BrowserOS\\User Data\\*"
       ],
       "only": [
@@ -3130,6 +3663,19 @@
       "id": "w2-browseros-telemetry-3",
       "label": "BrowserOS Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\BrowserOS\\BrowserOS\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-browseros-telemetry-4",
+      "label": "BrowserOS Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\BrowserOS\\BrowserOS\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\BrowserOS\\BrowserOS\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\BrowserOS\\BrowserOS\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\BrowserOS\\BrowserOS\\User Data\\Crashpad"
@@ -3169,40 +3715,6 @@
       "only": [],
       "admin": true,
       "flat": false
-    },
-    {
-      "id": "w2-ca-security-center",
-      "label": "CA Security Center",
-      "paths": [
-        "%USERPROFILE%\\AppData\\LocalLow\\CA\\Consumer\\APH"
-      ],
-      "only": [
-        "*.log"
-      ],
-      "admin": false,
-      "flat": true
-    },
-    {
-      "id": "w2-caesium-image-compressor",
-      "label": "Caesium Image Compressor",
-      "paths": [
-        "%APPDATA%\\SaeraSoft\\Caesium Image Compressor"
-      ],
-      "only": [
-        "*.log"
-      ],
-      "admin": false,
-      "flat": true
-    },
-    {
-      "id": "w2-caesium-image-compressor-2",
-      "label": "Caesium Image Compressor",
-      "paths": [
-        "%LOCALAPPDATA%\\SaeraSoft\\Caesium Image Compressor\\cache"
-      ],
-      "only": [],
-      "admin": false,
-      "flat": true
     },
     {
       "id": "w2-calibre",
@@ -3306,6 +3818,7 @@
       "label": "CCleaner",
       "paths": [
         "%APPDATA%\\CCleaner\\Dumps",
+        "%APPDATA%\\CCleaner\\EBWebView\\BrowserMetrics",
         "%APPDATA%\\CCleaner\\Logs",
         "%ProgramData%\\Piriform\\CCleaner 7\\log"
       ],
@@ -3355,6 +3868,7 @@
       "label": "CCleaner Browser Telemetry",
       "paths": [
         "%LOCALAPPDATA%\\CCleaner Browser\\CrashReports",
+        "%LOCALAPPDATA%\\CCleaner Browser\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\CCleaner Browser\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\CCleaner Browser\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\CCleaner Browser\\User Data\\Crashpad"
@@ -3367,6 +3881,7 @@
       "id": "w2-ccleaner-browser-telemetry-3",
       "label": "CCleaner Browser Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\CCleaner Browser\\User Data",
         "%LOCALAPPDATA%\\CCleaner Browser\\User Data\\*"
       ],
       "only": [
@@ -3374,6 +3889,18 @@
       ],
       "admin": false,
       "flat": true
+    },
+    {
+      "id": "w2-ccleaner-browser-telemetry-4",
+      "label": "CCleaner Browser Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\CCleaner Browser\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
     },
     {
       "id": "w2-cdburnerxp",
@@ -3413,6 +3940,7 @@
       "id": "w2-cent-browser-telemetry-2",
       "label": "Cent Browser Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\CentBrowser\\User Data",
         "%LOCALAPPDATA%\\CentBrowser\\User Data\\*"
       ],
       "only": [
@@ -3425,6 +3953,19 @@
       "id": "w2-cent-browser-telemetry-3",
       "label": "Cent Browser Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\CentBrowser\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-cent-browser-telemetry-4",
+      "label": "Cent Browser Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\CentBrowser\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\CentBrowser\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\CentBrowser\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\CentBrowser\\User Data\\Crashpad"
@@ -3566,6 +4107,18 @@
       "flat": true
     },
     {
+      "id": "w2-citrix-receiver-3",
+      "label": "Citrix Receiver",
+      "paths": [
+        "%LOCALAPPDATA%\\Citrix\\Receiver"
+      ],
+      "only": [
+        "*.log*"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-civilization",
       "label": "Civilization",
       "paths": [
@@ -3590,17 +4143,6 @@
       ],
       "only": [],
       "admin": false,
-      "flat": false
-    },
-    {
-      "id": "w2-clamwin",
-      "label": "ClamWin",
-      "paths": [
-        "%APPDATA%\\.clamwin\\log",
-        "%ProgramData%\\.clamwin\\log"
-      ],
-      "only": [],
-      "admin": true,
       "flat": false
     },
     {
@@ -3659,6 +4201,7 @@
       "id": "w2-coc-coc-telemetry-2",
       "label": "Coc Coc Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\CocCoc\\Browser\\User Data",
         "%LOCALAPPDATA%\\CocCoc\\Browser\\User Data\\*"
       ],
       "only": [
@@ -3671,6 +4214,19 @@
       "id": "w2-coc-coc-telemetry-3",
       "label": "Coc Coc Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\CocCoc\\Browser\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-coc-coc-telemetry-4",
+      "label": "Coc Coc Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\CocCoc\\Browser\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\CocCoc\\Browser\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\CocCoc\\Browser\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\CocCoc\\Browser\\User Data\\Crashpad",
@@ -3692,6 +4248,18 @@
       "flat": true
     },
     {
+      "id": "w2-cogs",
+      "label": "Cogs",
+      "paths": [
+        "%LOCALAPPDATA%\\Lazy 8 Studio\\Cogs"
+      ],
+      "only": [
+        "log.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-comet-telemetry",
       "label": "Comet Telemetry",
       "paths": [
@@ -3707,6 +4275,7 @@
       "id": "w2-comet-telemetry-2",
       "label": "Comet Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Perplexity\\Comet\\User Data",
         "%LOCALAPPDATA%\\Perplexity\\Comet\\User Data\\*"
       ],
       "only": [
@@ -3719,6 +4288,19 @@
       "id": "w2-comet-telemetry-3",
       "label": "Comet Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Perplexity\\Comet\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-comet-telemetry-4",
+      "label": "Comet Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\Perplexity\\Comet\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\Perplexity\\Comet\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\Perplexity\\Comet\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\Perplexity\\Comet\\User Data\\Crashpad"
@@ -3732,66 +4314,6 @@
       "label": "ComicRack",
       "paths": [
         "%LOCALAPPDATA%\\cYo\\ComicRack\\Cache\\Thumbnails"
-      ],
-      "only": [],
-      "admin": false,
-      "flat": false
-    },
-    {
-      "id": "w2-comodo",
-      "label": "Comodo",
-      "paths": [
-        "%APPDATA%\\ComodoGroup\\CSC\\Cache",
-        "%APPDATA%\\Comodo\\CCE\\Logs",
-        "%ProgramData%\\Comodo\\CisDumps"
-      ],
-      "only": [],
-      "admin": true,
-      "flat": true
-    },
-    {
-      "id": "w2-comodo-certsentry",
-      "label": "Comodo CertSentry",
-      "paths": [
-        "%LOCALAPPDATA%\\COMODO\\CertSentry"
-      ],
-      "only": [
-        "*.log"
-      ],
-      "admin": false,
-      "flat": true
-    },
-    {
-      "id": "w2-comodo-dragon-telemetry",
-      "label": "Comodo Dragon Telemetry",
-      "paths": [
-        "%LOCALAPPDATA%\\Comodo\\Dragon\\Application"
-      ],
-      "only": [
-        "debug.log"
-      ],
-      "admin": false,
-      "flat": true
-    },
-    {
-      "id": "w2-comodo-dragon-telemetry-2",
-      "label": "Comodo Dragon Telemetry",
-      "paths": [
-        "%LOCALAPPDATA%\\Comodo\\Dragon\\User Data\\*"
-      ],
-      "only": [
-        "*.log"
-      ],
-      "admin": false,
-      "flat": true
-    },
-    {
-      "id": "w2-comodo-dragon-telemetry-3",
-      "label": "Comodo Dragon Telemetry",
-      "paths": [
-        "%LOCALAPPDATA%\\Comodo\\Dragon\\User Data\\*\\WebRTC Logs",
-        "%LOCALAPPDATA%\\Comodo\\Dragon\\User Data\\Crash Reports",
-        "%LOCALAPPDATA%\\Comodo\\Dragon\\User Data\\Crashpad"
       ],
       "only": [],
       "admin": false,
@@ -4024,6 +4546,7 @@
       "id": "w2-cromite-telemetry-2",
       "label": "Cromite Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Cromite\\User Data",
         "%LOCALAPPDATA%\\Cromite\\User Data\\*"
       ],
       "only": [
@@ -4036,6 +4559,19 @@
       "id": "w2-cromite-telemetry-3",
       "label": "Cromite Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Cromite\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-cromite-telemetry-4",
+      "label": "Cromite Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\Cromite\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\Cromite\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\Cromite\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\Cromite\\User Data\\Crashpad"
@@ -4143,6 +4679,18 @@
       "flat": false
     },
     {
+      "id": "w2-cyberlink-2",
+      "label": "CyberLink",
+      "paths": [
+        "%ProgramData%\\CyberLink\\Boomerang\\*"
+      ],
+      "only": [
+        "*.dmp"
+      ],
+      "admin": true,
+      "flat": true
+    },
+    {
       "id": "w2-cyberlink-powerdvd",
       "label": "CyberLink PowerDVD",
       "paths": [
@@ -4167,6 +4715,18 @@
     },
     {
       "id": "w2-cyberlink-powerdvd-3",
+      "label": "CyberLink PowerDVD",
+      "paths": [
+        "%ProgramData%\\CyberLink\\PowerDVD*\\Boomerang\\*"
+      ],
+      "only": [
+        "*.dmp"
+      ],
+      "admin": true,
+      "flat": true
+    },
+    {
+      "id": "w2-cyberlink-powerdvd-4",
       "label": "CyberLink PowerDVD",
       "paths": [
         "%ProgramData%\\SUPPORTDIR\\*"
@@ -4223,6 +4783,28 @@
       "flat": true
     },
     {
+      "id": "w2-dark",
+      "label": "DARK",
+      "paths": [
+        "%APPDATA%\\Kalypso Media\\Dark"
+      ],
+      "only": [
+        "log.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-darksiders-genesis",
+      "label": "Darksiders Genesis",
+      "paths": [
+        "%LOCALAPPDATA%\\THQ Nordic\\Darksiders Genesis\\Saved\\Logs"
+      ],
+      "only": [],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-dashlane",
       "label": "Dashlane",
       "paths": [
@@ -4245,6 +4827,18 @@
     },
     {
       "id": "w2-daz-3d-studio",
+      "label": "DAZ 3D Studio",
+      "paths": [
+        "%APPDATA%\\DAZ 3D\\Studio*"
+      ],
+      "only": [
+        "log.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-daz-3d-studio-2",
       "label": "DAZ 3D Studio",
       "paths": [
         "%APPDATA%\\DAZ 3D\\Studio*\\Temp"
@@ -4297,6 +4891,18 @@
       "id": "w2-dell",
       "label": "Dell",
       "paths": [
+        "%APPDATA%\\Creative\\DELL Webcam Center"
+      ],
+      "only": [
+        "MO_Log.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-dell-2",
+      "label": "Dell",
+      "paths": [
         "%APPDATA%\\PCDr\\*\\Logs",
         "%LOCALAPPDATA%\\Dell\\*\\Log",
         "%LOCALAPPDATA%\\SupportSoft\\DellSupportCenter\\*\\state\\logs",
@@ -4307,7 +4913,7 @@
       "flat": true
     },
     {
-      "id": "w2-dell-2",
+      "id": "w2-dell-3",
       "label": "Dell",
       "paths": [
         "%LOCALAPPDATA%\\Dell\\DellMobileConnect",
@@ -4322,7 +4928,7 @@
       "flat": true
     },
     {
-      "id": "w2-dell-3",
+      "id": "w2-dell-4",
       "label": "Dell",
       "paths": [
         "%ProgramData%\\Dell\\Drivers\\*"
@@ -4468,6 +5074,18 @@
       "flat": true
     },
     {
+      "id": "w2-displayfusion",
+      "label": "DisplayFusion",
+      "paths": [
+        "%ProgramData%\\Binary Fortress Software\\DisplayFusion"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": true,
+      "flat": true
+    },
+    {
       "id": "w2-divx",
       "label": "DivX",
       "paths": [
@@ -4484,6 +5102,18 @@
         "%APPDATA%\\Zeon\\DocuCom\\PDF*\\Log"
       ],
       "only": [],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-docucom-pdf-2",
+      "label": "DocuCom PDF",
+      "paths": [
+        "%APPDATA%\\Zeon\\DocuCom\\ZNSL"
+      ],
+      "only": [
+        "*.log"
+      ],
       "admin": false,
       "flat": true
     },
@@ -4532,7 +5162,31 @@
       "flat": true
     },
     {
+      "id": "w2-dr-despicable-s-dastardly-deeds",
+      "label": "Dr. Despicable's Dastardly Deeds",
+      "paths": [
+        "%APPDATA%\\HitPoint Studios\\DrD"
+      ],
+      "only": [
+        "logfile.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-draftsight",
+      "label": "DraftSight",
+      "paths": [
+        "%APPDATA%\\DraftSight\\*"
+      ],
+      "only": [
+        "plot.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-draftsight-2",
       "label": "DraftSight",
       "paths": [
         "%LOCALAPPDATA%\\Dassault Systemes\\DraftSight\\cache"
@@ -4552,12 +5206,36 @@
       "flat": true
     },
     {
+      "id": "w2-dreadnought",
+      "label": "Dreadnought",
+      "paths": [
+        "%LOCALAPPDATA%\\DreadGame\\Saved\\Logs"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-ds4windows",
       "label": "DS4Windows",
       "paths": [
         "%APPDATA%\\DS4Windows\\Logs"
       ],
       "only": [],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-dungeons-the-dark-lord",
+      "label": "Dungeons - The Dark Lord",
+      "paths": [
+        "%APPDATA%\\Kalypso Media\\Dungeons - The Dark Lord"
+      ],
+      "only": [
+        "log.txt"
+      ],
       "admin": false,
       "flat": true
     },
@@ -4571,6 +5249,31 @@
         "*.log"
       ],
       "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-dusk",
+      "label": "DUSK",
+      "paths": [
+        "%USERPROFILE%\\AppData\\LocalLow\\David Szymanski\\Dusk"
+      ],
+      "only": [
+        "output_log.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-dvbviewer",
+      "label": "DVBViewer",
+      "paths": [
+        "%APPDATA%\\CMUV\\DVBViewer*",
+        "%ProgramData%\\CMUV\\DVBViewer*"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": true,
       "flat": true
     },
     {
@@ -4744,6 +5447,7 @@
       "id": "w2-ecosia-browser-telemetry-2",
       "label": "Ecosia Browser Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\EcosiaBrowser\\User Data",
         "%LOCALAPPDATA%\\EcosiaBrowser\\User Data\\*"
       ],
       "only": [
@@ -4756,6 +5460,19 @@
       "id": "w2-ecosia-browser-telemetry-3",
       "label": "Ecosia Browser Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\EcosiaBrowser\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-ecosia-browser-telemetry-4",
+      "label": "Ecosia Browser Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\EcosiaBrowser\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\EcosiaBrowser\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\EcosiaBrowser\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\EcosiaBrowser\\User Data\\Crashpad"
@@ -4874,6 +5591,16 @@
       "flat": false
     },
     {
+      "id": "w2-erosion",
+      "label": "Erosion",
+      "paths": [
+        "%LOCALAPPDATA%\\Erosion\\Saved\\Logs"
+      ],
+      "only": [],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-esobi",
       "label": "eSobi",
       "paths": [
@@ -4912,17 +5639,6 @@
       "only": [],
       "admin": false,
       "flat": true
-    },
-    {
-      "id": "w2-f-secure",
-      "label": "F-Secure",
-      "paths": [
-        "%LOCALAPPDATA%\\F-Secure\\Log",
-        "%USERPROFILE%\\AppData\\LocalLow\\F-Secure\\Log"
-      ],
-      "only": [],
-      "admin": false,
-      "flat": false
     },
     {
       "id": "w2-facebook-messenger",
@@ -5091,6 +5807,7 @@
       "id": "w2-flashpeak-slimjet-telemetry-2",
       "label": "FlashPeak SlimJet Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Slimjet\\User Data",
         "%LOCALAPPDATA%\\Slimjet\\User Data\\*"
       ],
       "only": [
@@ -5103,6 +5820,19 @@
       "id": "w2-flashpeak-slimjet-telemetry-3",
       "label": "FlashPeak SlimJet Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Slimjet\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-flashpeak-slimjet-telemetry-4",
+      "label": "FlashPeak SlimJet Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\Slimjet\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\Slimjet\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\Slimjet\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\Slimjet\\User Data\\Crashpad"
@@ -5125,6 +5855,32 @@
       "id": "w2-flexibits-fantastical",
       "label": "Flexibits Fantastical",
       "paths": [
+        "%LOCALAPPDATA%\\Fantastical\\Cache\\WebView\\EBWebView",
+        "%LOCALAPPDATA%\\Fantastical\\Cache\\WebView\\EBWebView\\Default"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-flexibits-fantastical-2",
+      "label": "Flexibits Fantastical",
+      "paths": [
+        "%LOCALAPPDATA%\\Fantastical\\Cache\\WebView\\EBWebView"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-flexibits-fantastical-3",
+      "label": "Flexibits Fantastical",
+      "paths": [
+        "%LOCALAPPDATA%\\Fantastical\\Cache\\WebView\\EBWebView\\*BrowserMetrics",
         "%LOCALAPPDATA%\\Fantastical\\Cache\\WebView\\EBWebView\\*Cache*",
         "%LOCALAPPDATA%\\Fantastical\\Cache\\WebView\\EBWebView\\Crash Reports",
         "%LOCALAPPDATA%\\Fantastical\\Cache\\WebView\\EBWebView\\Crashpad",
@@ -5138,7 +5894,7 @@
       "flat": false
     },
     {
-      "id": "w2-flexibits-fantastical-2",
+      "id": "w2-flexibits-fantastical-4",
       "label": "Flexibits Fantastical",
       "paths": [
         "%LOCALAPPDATA%\\Fantastical\\Logs"
@@ -5223,12 +5979,37 @@
       "flat": false
     },
     {
-      "id": "w2-fort-firewall",
-      "label": "Fort Firewall",
+      "id": "w2-form-pilot-office",
+      "label": "Form Pilot Office",
       "paths": [
-        "%LOCALAPPDATA%\\Fort Firewall\\Logs"
+        "%APPDATA%\\Two Pilots\\PDF Library"
+      ],
+      "only": [
+        "Log.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-fortnite",
+      "label": "Fortnite",
+      "paths": [
+        "%LOCALAPPDATA%\\FortniteGame*\\Saved\\Crashes",
+        "%LOCALAPPDATA%\\FortniteGame*\\Saved\\Logs"
       ],
       "only": [],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-found-free-to-play",
+      "label": "Found: Free to Play",
+      "paths": [
+        "%APPDATA%\\Elephant Games\\Found - Free to Play"
+      ],
+      "only": [
+        "logfile.txt"
+      ],
       "admin": false,
       "flat": true
     },
@@ -5256,7 +6037,31 @@
       "flat": true
     },
     {
+      "id": "w2-foxit-pdf-editor-3",
+      "label": "Foxit PDF Editor",
+      "paths": [
+        "%APPDATA%\\Foxit Software\\RMS"
+      ],
+      "only": [
+        "FXRMS_Log.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-foxit-phantompdf",
+      "label": "Foxit PhantomPDF",
+      "paths": [
+        "%APPDATA%\\Foxit Software\\RMS"
+      ],
+      "only": [
+        "FXRMS_Log.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-foxit-phantompdf-2",
       "label": "Foxit PhantomPDF",
       "paths": [
         "%LOCALAPPDATA%\\Foxit PhantomPDF\\msilog"
@@ -5300,6 +6105,18 @@
       ],
       "only": [],
       "admin": true,
+      "flat": true
+    },
+    {
+      "id": "w2-free-blu-ray-ripper",
+      "label": "Free Blu-ray Ripper",
+      "paths": [
+        "%LOCALAPPDATA%\\Blu-ray Master\\Free Blu-ray Ripper"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
       "flat": true
     },
     {
@@ -5368,16 +6185,6 @@
       "only": [],
       "admin": false,
       "flat": true
-    },
-    {
-      "id": "w2-g-data",
-      "label": "G-Data",
-      "paths": [
-        "%ProgramData%\\G Data\\AVK\\Log"
-      ],
-      "only": [],
-      "admin": true,
-      "flat": false
     },
     {
       "id": "w2-gameranger",
@@ -5477,6 +6284,7 @@
       "id": "w2-genspark-browser-telemetry-2",
       "label": "Genspark Browser Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\GensparkSoftware\\Genspark-Browser\\User Data",
         "%LOCALAPPDATA%\\GensparkSoftware\\Genspark-Browser\\User Data\\*"
       ],
       "only": [
@@ -5489,6 +6297,19 @@
       "id": "w2-genspark-browser-telemetry-3",
       "label": "Genspark Browser Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\GensparkSoftware\\Genspark-Browser\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-genspark-browser-telemetry-4",
+      "label": "Genspark Browser Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\GensparkSoftware\\Genspark-Browser\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\GensparkSoftware\\Genspark-Browser\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\GensparkSoftware\\Genspark-Browser\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\GensparkSoftware\\Genspark-Browser\\User Data\\Crashpad"
@@ -5499,6 +6320,18 @@
     },
     {
       "id": "w2-getting-over-it-with-bennett-foddy",
+      "label": "Getting Over It with Bennett Foddy",
+      "paths": [
+        "%USERPROFILE%\\AppData\\LocalLow\\Bennett Foddy\\Getting Over It"
+      ],
+      "only": [
+        "output_log.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-getting-over-it-with-bennett-foddy-2",
       "label": "Getting Over It with Bennett Foddy",
       "paths": [
         "%USERPROFILE%\\AppData\\LocalLow\\Bennett Foddy\\Getting Over It\\Crashes"
@@ -5556,6 +6389,7 @@
       "id": "w2-ghost-browser-telemetry-2",
       "label": "Ghost Browser Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\GhostBrowser\\User Data",
         "%LOCALAPPDATA%\\GhostBrowser\\User Data\\*"
       ],
       "only": [
@@ -5568,6 +6402,19 @@
       "id": "w2-ghost-browser-telemetry-3",
       "label": "Ghost Browser Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\GhostBrowser\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-ghost-browser-telemetry-4",
+      "label": "Ghost Browser Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\GhostBrowser\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\GhostBrowser\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\GhostBrowser\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\GhostBrowser\\User Data\\Crashpad"
@@ -5580,7 +6427,20 @@
       "id": "w2-gigabyte-controlcenter",
       "label": "GIGABYTE ControlCenter",
       "paths": [
-        "%APPDATA%\\GCC\\EBWebView\\*Cache*"
+        "%APPDATA%\\GCC\\EBWebView"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-gigabyte-controlcenter-2",
+      "label": "GIGABYTE ControlCenter",
+      "paths": [
+        "%APPDATA%\\GCC\\EBWebView\\*Cache*",
+        "%APPDATA%\\GCC\\EBWebView\\BrowserMetrics"
       ],
       "only": [],
       "admin": false,
@@ -5630,6 +6490,18 @@
       ],
       "only": [],
       "admin": true,
+      "flat": true
+    },
+    {
+      "id": "w2-going-under",
+      "label": "Going Under",
+      "paths": [
+        "%USERPROFILE%\\AppData\\LocalLow\\Aggro Crab\\Going Under"
+      ],
+      "only": [
+        "output_log.txt"
+      ],
+      "admin": false,
       "flat": true
     },
     {
@@ -5745,6 +6617,18 @@
       "flat": true
     },
     {
+      "id": "w2-grim-tales-the-wishes-ce",
+      "label": "Grim Tales: The Wishes CE",
+      "paths": [
+        "%APPDATA%\\Elephant Games\\Grim Tales The Wishes CE"
+      ],
+      "only": [
+        "logfile.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-grime",
       "label": "GRIME",
       "paths": [
@@ -5856,6 +6740,7 @@
       "id": "w2-helium-telemetry-2",
       "label": "Helium Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\imput\\Helium\\User Data",
         "%LOCALAPPDATA%\\imput\\Helium\\User Data\\*"
       ],
       "only": [
@@ -5868,6 +6753,19 @@
       "id": "w2-helium-telemetry-3",
       "label": "Helium Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\imput\\Helium\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-helium-telemetry-4",
+      "label": "Helium Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\imput\\Helium\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\imput\\Helium\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\imput\\Helium\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\imput\\Helium\\User Data\\Crashpad"
@@ -5927,13 +6825,15 @@
       "flat": true
     },
     {
-      "id": "w2-hitmanpro",
-      "label": "HitmanPro",
+      "id": "w2-hostile-makeover",
+      "label": "Hostile Makeover",
       "paths": [
-        "%ProgramData%\\HitmanPro\\Logs"
+        "%APPDATA%\\Merscom\\Hostile Makeover"
       ],
-      "only": [],
-      "admin": true,
+      "only": [
+        "logfile.txt"
+      ],
+      "admin": false,
       "flat": true
     },
     {
@@ -6108,18 +7008,6 @@
       ],
       "only": [],
       "admin": false,
-      "flat": true
-    },
-    {
-      "id": "w2-ibm-security-trusteer-rapport",
-      "label": "IBM Security Trusteer Rapport",
-      "paths": [
-        "%APPDATA%\\Trusteer\\Rapport\\user\\Logs",
-        "%LOCALAPPDATA%\\Trusteer\\Rapport\\user\\logs",
-        "%ProgramData%\\Trusteer\\Rapport\\logs"
-      ],
-      "only": [],
-      "admin": true,
       "flat": true
     },
     {
@@ -6348,6 +7236,19 @@
       "flat": true
     },
     {
+      "id": "w2-intuit-quickbooks-3",
+      "label": "Intuit QuickBooks",
+      "paths": [
+        "%ProgramData%\\Intuit\\QuickBooks DB Server Manager",
+        "%ProgramData%\\Intuit\\Quickbooks"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": true,
+      "flat": true
+    },
+    {
       "id": "w2-intuit-quicken",
       "label": "Intuit Quicken",
       "paths": [
@@ -6411,6 +7312,16 @@
       "flat": true
     },
     {
+      "id": "w2-inzoi-2",
+      "label": "inZOI",
+      "paths": [
+        "%LOCALAPPDATA%\\BlueClient\\Saved\\Logs"
+      ],
+      "only": [],
+      "admin": false,
+      "flat": false
+    },
+    {
       "id": "w2-iobit-startmenu8",
       "label": "IObit StartMenu8",
       "paths": [
@@ -6448,6 +7359,7 @@
       "id": "w2-iridium-telemetry-2",
       "label": "Iridium Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Iridium\\User Data",
         "%LOCALAPPDATA%\\Iridium\\User Data\\*"
       ],
       "only": [
@@ -6460,6 +7372,19 @@
       "id": "w2-iridium-telemetry-3",
       "label": "Iridium Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Iridium\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-iridium-telemetry-4",
+      "label": "Iridium Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\Iridium\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\Iridium\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\Iridium\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\Iridium\\User Data\\Crashpad"
@@ -6467,6 +7392,16 @@
       "only": [],
       "admin": false,
       "flat": false
+    },
+    {
+      "id": "w2-it-takes-two",
+      "label": "It Takes Two",
+      "paths": [
+        "%LOCALAPPDATA%\\ItTakesTwo\\Saved\\Logs"
+      ],
+      "only": [],
+      "admin": false,
+      "flat": true
     },
     {
       "id": "w2-itop-screen-recorder",
@@ -6551,6 +7486,7 @@
       "id": "w2-jatter-telemetry-2",
       "label": "Jatter Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Jatter\\Jatter\\User Data",
         "%LOCALAPPDATA%\\Jatter\\Jatter\\User Data\\*"
       ],
       "only": [
@@ -6563,6 +7499,19 @@
       "id": "w2-jatter-telemetry-3",
       "label": "Jatter Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Jatter\\Jatter\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-jatter-telemetry-4",
+      "label": "Jatter Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\Jatter\\Jatter\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\Jatter\\Jatter\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\Jatter\\Jatter\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\Jatter\\Jatter\\User Data\\Crashpad"
@@ -6690,6 +7639,18 @@
       "only": [],
       "admin": false,
       "flat": false
+    },
+    {
+      "id": "w2-jojo-s-fashion-show",
+      "label": "Jojo's Fashion Show",
+      "paths": [
+        "%APPDATA%\\Gamelab\\Jojos Fashion Show"
+      ],
+      "only": [
+        "log.txt"
+      ],
+      "admin": false,
+      "flat": true
     },
     {
       "id": "w2-jrecoverer-software",
@@ -7111,6 +8072,18 @@
       "flat": false
     },
     {
+      "id": "w2-listary-2",
+      "label": "Listary",
+      "paths": [
+        "%APPDATA%\\Listary\\UserData"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-loadout",
       "label": "Loadout",
       "paths": [
@@ -7299,6 +8272,18 @@
       "flat": false
     },
     {
+      "id": "w2-macrium-reflect",
+      "label": "Macrium Reflect",
+      "paths": [
+        "%ProgramData%\\Macrium\\Reflect"
+      ],
+      "only": [
+        "*.tmp"
+      ],
+      "admin": true,
+      "flat": true
+    },
+    {
       "id": "w2-magicka-2",
       "label": "Magicka 2",
       "paths": [
@@ -7309,13 +8294,15 @@
       "flat": true
     },
     {
-      "id": "w2-magicline4nx",
-      "label": "MagicLine4NX",
+      "id": "w2-magix-installation-manager",
+      "label": "MAGIX Installation Manager",
       "paths": [
-        "%LOCALAPPDATA%\\DreamSecurity\\MagicLine4NX\\Logs"
+        "%ProgramData%\\MAGIX\\*"
       ],
-      "only": [],
-      "admin": false,
+      "only": [
+        "*.log"
+      ],
+      "admin": true,
       "flat": true
     },
     {
@@ -7397,6 +8384,7 @@
       "id": "w2-maxthon-telemetry",
       "label": "Maxthon Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Maxthon\\User Data",
         "%LOCALAPPDATA%\\Maxthon\\User Data\\*"
       ],
       "only": [
@@ -7409,6 +8397,19 @@
       "id": "w2-maxthon-telemetry-2",
       "label": "Maxthon Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Maxthon\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-maxthon-telemetry-3",
+      "label": "Maxthon Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\Maxthon\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\Maxthon\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\Maxthon\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\Maxthon\\User Data\\Crashpad"
@@ -7529,6 +8530,33 @@
       "id": "w2-microsoft-pc-manager",
       "label": "Microsoft PC Manager",
       "paths": [
+        "%LOCALAPPDATA%\\PC Manager Store\\webview2\\EBWebView",
+        "%LOCALAPPDATA%\\PC Manager Store\\webview2\\EBWebView\\Default",
+        "%ProgramData%\\Windows Master Store\\common"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": true,
+      "flat": true
+    },
+    {
+      "id": "w2-microsoft-pc-manager-2",
+      "label": "Microsoft PC Manager",
+      "paths": [
+        "%LOCALAPPDATA%\\PC Manager Store\\webview2\\EBWebView"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-microsoft-pc-manager-3",
+      "label": "Microsoft PC Manager",
+      "paths": [
+        "%LOCALAPPDATA%\\PC Manager Store\\webview2\\EBWebView\\*BrowserMetrics",
         "%LOCALAPPDATA%\\PC Manager Store\\webview2\\EBWebView\\*Cache*",
         "%LOCALAPPDATA%\\PC Manager Store\\webview2\\EBWebView\\Crash Reports",
         "%LOCALAPPDATA%\\PC Manager Store\\webview2\\EBWebView\\Crashpad",
@@ -7543,25 +8571,13 @@
       "flat": false
     },
     {
-      "id": "w2-microsoft-pc-manager-2",
+      "id": "w2-microsoft-pc-manager-4",
       "label": "Microsoft PC Manager",
       "paths": [
         "%LOCALAPPDATA%\\Windows Master Store\\IconCache"
       ],
       "only": [],
       "admin": false,
-      "flat": true
-    },
-    {
-      "id": "w2-microsoft-pc-manager-3",
-      "label": "Microsoft PC Manager",
-      "paths": [
-        "%ProgramData%\\Windows Master Store\\common"
-      ],
-      "only": [
-        "*.log"
-      ],
-      "admin": true,
       "flat": true
     },
     {
@@ -8133,6 +9149,16 @@
       "flat": true
     },
     {
+      "id": "w2-myst",
+      "label": "Myst",
+      "paths": [
+        "%LOCALAPPDATA%\\Myst\\Saved\\Logs"
+      ],
+      "only": [],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-napoleon",
       "label": "Napoleon",
       "paths": [
@@ -8217,6 +9243,7 @@
       "id": "w2-naver-whale-telemetry-2",
       "label": "NAVER Whale Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Naver\\Naver Whale\\User Data",
         "%LOCALAPPDATA%\\Naver\\Naver Whale\\User Data\\*"
       ],
       "only": [
@@ -8229,6 +9256,19 @@
       "id": "w2-naver-whale-telemetry-3",
       "label": "NAVER Whale Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Naver\\Naver Whale\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-naver-whale-telemetry-4",
+      "label": "NAVER Whale Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\Naver\\Naver Whale\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\Naver\\Naver Whale\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\Naver\\Naver Whale\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\Naver\\Naver Whale\\User Data\\Crashpad"
@@ -8439,6 +9479,18 @@
       "flat": true
     },
     {
+      "id": "w2-nero-tuneitup-3",
+      "label": "Nero TuneItUp",
+      "paths": [
+        "%ProgramData%\\Nero\\Nero TuneItUp\\ExceptionHandlerDll"
+      ],
+      "only": [
+        "*.dmp"
+      ],
+      "admin": true,
+      "flat": true
+    },
+    {
       "id": "w2-net-peeker",
       "label": "Net-Peeker",
       "paths": [
@@ -8633,20 +9685,11 @@
       "flat": true
     },
     {
-      "id": "w2-nprotect-online-security",
-      "label": "nProtect Online Security",
-      "paths": [
-        "%USERPROFILE%\\AppData\\LocalLow\\nProtect\\Log"
-      ],
-      "only": [],
-      "admin": false,
-      "flat": true
-    },
-    {
       "id": "w2-nvidia-app",
       "label": "NVIDIA App",
       "paths": [
-        "%LOCALAPPDATA%\\NVIDIA Corporation\\NVIDIA App"
+        "%LOCALAPPDATA%\\NVIDIA Corporation\\NVIDIA App",
+        "%LOCALAPPDATA%\\NVIDIA Corporation\\NVIDIA App\\NvBackend"
       ],
       "only": [
         "*.log*"
@@ -8727,12 +9770,13 @@
       "id": "w2-nvidia-broadcast-2",
       "label": "NVIDIA Broadcast",
       "paths": [
-        "%APPDATA%\\nvidia-broadcast\\logs"
+        "%APPDATA%\\nvidia-broadcast\\logs",
+        "%ProgramData%\\NVIDIA Corporation\\NVIDIA Broadcast"
       ],
       "only": [
         "*.log"
       ],
-      "admin": false,
+      "admin": true,
       "flat": true
     },
     {
@@ -8775,6 +9819,18 @@
       "label": "NVIDIA G-Assist",
       "paths": [
         "%ProgramData%\\NVIDIA Corporation\\NVIDIA App\\G-Assist"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": true,
+      "flat": true
+    },
+    {
+      "id": "w2-nvidia-geforce-experience",
+      "label": "NVIDIA Geforce Experience",
+      "paths": [
+        "%ProgramData%\\NVIDIA\\Updatus"
       ],
       "only": [
         "*.log"
@@ -8850,6 +9906,32 @@
       "flat": false
     },
     {
+      "id": "w2-nvidia-overlay-4",
+      "label": "NVIDIA Overlay",
+      "paths": [
+        "%LOCALAPPDATA%\\NVIDIA Corporation\\NVIDIA Overlay\\CefCache\\BrowserMetrics"
+      ],
+      "only": [],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-obs-studio",
+      "label": "OBS Studio",
+      "paths": [
+        "%APPDATA%\\OBS\\crashDumps",
+        "%APPDATA%\\obs-studio\\crashes",
+        "%APPDATA%\\obs-studio\\logs",
+        "%ProgramData%\\obs-studio\\shader-cache"
+      ],
+      "only": [],
+      "exclude": [
+        "%APPDATA%\\obs-studio\\plugin_config\\obs-browser\\LocalPrefs.json"
+      ],
+      "admin": true,
+      "flat": true
+    },
+    {
       "id": "w2-observer",
       "label": "Observer",
       "paths": [
@@ -8858,6 +9940,16 @@
       "only": [],
       "admin": false,
       "flat": false
+    },
+    {
+      "id": "w2-observer-2",
+      "label": "Observer",
+      "paths": [
+        "%LOCALAPPDATA%\\TheObserver\\Saved\\Logs"
+      ],
+      "only": [],
+      "admin": false,
+      "flat": true
     },
     {
       "id": "w2-oculus",
@@ -8945,6 +10037,18 @@
     },
     {
       "id": "w2-openoffice-org",
+      "label": "OpenOffice.org",
+      "paths": [
+        "%APPDATA%\\OpenOffice*\\*\\user"
+      ],
+      "only": [
+        "*.tmp"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-openoffice-org-2",
       "label": "OpenOffice.org",
       "paths": [
         "%APPDATA%\\OpenOffice*\\*\\user\\registry\\cache"
@@ -9076,6 +10180,16 @@
       "flat": false
     },
     {
+      "id": "w2-palia",
+      "label": "Palia",
+      "paths": [
+        "%LOCALAPPDATA%\\Palia\\Saved\\Logs"
+      ],
+      "only": [],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-panasonic-hd-writer",
       "label": "Panasonic HD Writer",
       "paths": [
@@ -9083,30 +10197,6 @@
       ],
       "only": [],
       "admin": false,
-      "flat": true
-    },
-    {
-      "id": "w2-panda-antivirus",
-      "label": "Panda Antivirus",
-      "paths": [
-        "%ProgramData%\\Panda Security\\Panda Devices Agent\\Logs",
-        "%ProgramData%\\Panda Security\\Panda Security Protection\\Logs"
-      ],
-      "only": [],
-      "admin": true,
-      "flat": true
-    },
-    {
-      "id": "w2-panda-antivirus-2",
-      "label": "Panda Antivirus",
-      "paths": [
-        "%ProgramData%\\Panda Security\\PSLogs",
-        "%ProgramData%\\Panda Security\\Panda Security Protection"
-      ],
-      "only": [
-        "*.log"
-      ],
-      "admin": true,
       "flat": true
     },
     {
@@ -9284,6 +10374,30 @@
       ],
       "only": [],
       "admin": true,
+      "flat": true
+    },
+    {
+      "id": "w2-perfectdisk",
+      "label": "PerfectDisk",
+      "paths": [
+        "%ProgramData%\\Raxco\\PerfectDisk\\*"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": true,
+      "flat": true
+    },
+    {
+      "id": "w2-perfectregistry",
+      "label": "PerfectRegistry",
+      "paths": [
+        "%APPDATA%\\Raxco\\PerfectRegistry"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
       "flat": true
     },
     {
@@ -9503,11 +10617,35 @@
       "id": "w2-porcunipine",
       "label": "Porcunipine",
       "paths": [
+        "%USERPROFILE%\\AppData\\LocalLow\\Big Green Pillow\\Porcunipine"
+      ],
+      "only": [
+        "output_log.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-porcunipine-2",
+      "label": "Porcunipine",
+      "paths": [
         "%USERPROFILE%\\AppData\\LocalLow\\Big Green Pillow\\Porcunipine\\Crashes"
       ],
       "only": [],
       "admin": false,
       "flat": false
+    },
+    {
+      "id": "w2-portfolio-performance",
+      "label": "Portfolio Performance",
+      "paths": [
+        "%LOCALAPPDATA%\\PortfolioPerformance\\workspace\\.metadata"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
     },
     {
       "id": "w2-postbox",
@@ -9813,6 +10951,7 @@
       "label": "QQBrowser Telemetry",
       "paths": [
         "%APPDATA%\\Tencent\\Logs",
+        "%LOCALAPPDATA%\\Tencent\\QQBrowser\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\Tencent\\QQBrowser\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\Tencent\\QQBrowser\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\Tencent\\QQBrowser\\User Data\\Crashpad"
@@ -9826,6 +10965,7 @@
       "label": "QQBrowser Telemetry",
       "paths": [
         "%APPDATA%\\Tencent\\QQBrowser\\*log",
+        "%LOCALAPPDATA%\\Tencent\\QQBrowser\\User Data",
         "%LOCALAPPDATA%\\Tencent\\QQBrowser\\User Data\\*"
       ],
       "only": [
@@ -9845,6 +10985,18 @@
       ],
       "admin": false,
       "flat": true
+    },
+    {
+      "id": "w2-qqbrowser-telemetry-4",
+      "label": "QQBrowser Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\Tencent\\QQBrowser\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
     },
     {
       "id": "w2-qt-framework",
@@ -9890,6 +11042,18 @@
       "flat": true
     },
     {
+      "id": "w2-ranch-rush",
+      "label": "Ranch Rush",
+      "paths": [
+        "%ProgramData%\\FreshGames\\RanchRush\\*"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": true,
+      "flat": true
+    },
+    {
       "id": "w2-raspberry-pi-imager",
       "label": "Raspberry Pi Imager",
       "paths": [
@@ -9902,17 +11066,6 @@
       "flat": true
     },
     {
-      "id": "w2-rav-antivirus",
-      "label": "RAV Antivirus",
-      "paths": [
-        "%APPDATA%\\rav-antivirus-client\\*Cache",
-        "%APPDATA%\\rav-antivirus-client\\Partitions\\*\\*Cache"
-      ],
-      "only": [],
-      "admin": false,
-      "flat": true
-    },
-    {
       "id": "w2-razer",
       "label": "Razer",
       "paths": [
@@ -9920,6 +11073,50 @@
         "%ProgramData%\\Razer\\*\\*Cache"
       ],
       "only": [],
+      "admin": true,
+      "flat": true
+    },
+    {
+      "id": "w2-realplayer",
+      "label": "RealPlayer",
+      "paths": [
+        "%APPDATA%\\Real\\RealPlayer\\Temp",
+        "%LOCALAPPDATA%\\Real\\RealPlayer\\EBWebview\\Default\\Cache\\Cache_Data"
+      ],
+      "only": [],
+      "exclude": [
+        "%APPDATA%\\Real\\RealPlayer\\WatchFolders\\*scan.out"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-realplayer-2",
+      "label": "RealPlayer",
+      "paths": [
+        "%APPDATA%\\Real\\RPDS\\Cache",
+        "%APPDATA%\\Real\\RealPlayer\\ThumbsCache",
+        "%APPDATA%\\Real\\Update\\Temp"
+      ],
+      "only": [],
+      "exclude": [
+        "%APPDATA%\\Real\\RealPlayer\\WatchFolders\\*scan.out"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-realplayer-3",
+      "label": "RealPlayer",
+      "paths": [
+        "%ProgramData%\\Real\\RPDS\\Logs"
+      ],
+      "only": [
+        "*.log*"
+      ],
+      "exclude": [
+        "%APPDATA%\\Real\\RealPlayer\\WatchFolders\\*scan.out"
+      ],
       "admin": true,
       "flat": true
     },
@@ -10315,6 +11512,23 @@
       "flat": true
     },
     {
+      "id": "w2-samsung-magician",
+      "label": "Samsung Magician",
+      "paths": [
+        "%APPDATA%\\Samsung Magician\\Cache\\Cache_Data",
+        "%APPDATA%\\Samsung Magician\\Code Cache",
+        "%APPDATA%\\Samsung Magician\\DawnCache",
+        "%APPDATA%\\Samsung Magician\\GPUCache"
+      ],
+      "only": [],
+      "exclude": [
+        "%APPDATA%\\Samsung Magician\\Local State",
+        "%APPDATA%\\Samsung Magician\\Preferences"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
       "id": "w2-samsung-msscs",
       "label": "Samsung MSSCS",
       "paths": [
@@ -10479,16 +11693,6 @@
       "flat": true
     },
     {
-      "id": "w2-secukitnxs",
-      "label": "SecuKitNXS",
-      "paths": [
-        "%USERPROFILE%\\AppData\\LocalLow\\KICA\\nxClient\\Log"
-      ],
-      "only": [],
-      "admin": false,
-      "flat": true
-    },
-    {
       "id": "w2-servetome",
       "label": "ServeToMe",
       "paths": [
@@ -10519,6 +11723,18 @@
       "flat": true
     },
     {
+      "id": "w2-she-and-the-light-bearer",
+      "label": "She and the Light Bearer",
+      "paths": [
+        "%USERPROFILE%\\AppData\\LocalLow\\Mojiken\\She and the Light Bearer"
+      ],
+      "only": [
+        "output_log.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-shift-telemetry",
       "label": "Shift Telemetry",
       "paths": [
@@ -10534,6 +11750,7 @@
       "id": "w2-shift-telemetry-2",
       "label": "Shift Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Shift\\User Data",
         "%LOCALAPPDATA%\\Shift\\User Data\\*"
       ],
       "only": [
@@ -10546,6 +11763,19 @@
       "id": "w2-shift-telemetry-3",
       "label": "Shift Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Shift\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-shift-telemetry-4",
+      "label": "Shift Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\Shift\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\Shift\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\Shift\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\Shift\\User Data\\Crashpad"
@@ -10565,6 +11795,16 @@
       "only": [],
       "admin": false,
       "flat": true
+    },
+    {
+      "id": "w2-shootergame",
+      "label": "ShooterGame",
+      "paths": [
+        "%LOCALAPPDATA%\\ShooterGame\\Saved\\Logs"
+      ],
+      "only": [],
+      "admin": false,
+      "flat": false
     },
     {
       "id": "w2-sidequest",
@@ -10602,6 +11842,7 @@
       "id": "w2-sigma-telemetry-2",
       "label": "Sigma Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Sigma\\User Data",
         "%LOCALAPPDATA%\\Sigma\\User Data\\*"
       ],
       "only": [
@@ -10614,6 +11855,19 @@
       "id": "w2-sigma-telemetry-3",
       "label": "Sigma Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Sigma\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-sigma-telemetry-4",
+      "label": "Sigma Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\Sigma\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\Sigma\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\Sigma\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\Sigma\\User Data\\Crashpad"
@@ -10919,6 +12173,16 @@
       "flat": true
     },
     {
+      "id": "w2-solus",
+      "label": "Solus",
+      "paths": [
+        "%LOCALAPPDATA%\\Solus\\Saved\\Logs"
+      ],
+      "only": [],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-solvusoft-winthruster",
       "label": "Solvusoft WinThruster",
       "paths": [
@@ -10976,6 +12240,18 @@
       "id": "w2-sony-media-manager",
       "label": "Sony Media Manager",
       "paths": [
+        "%APPDATA%\\Sony\\Media Manager"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-sony-media-manager-2",
+      "label": "Sony Media Manager",
+      "paths": [
         "%APPDATA%\\Sony\\Media Manager\\Thumbnails"
       ],
       "only": [],
@@ -10992,6 +12268,19 @@
         "*.log"
       ],
       "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-sony-vaio",
+      "label": "Sony VAIO",
+      "paths": [
+        "%ProgramData%\\Sony Corporation\\VAIO *"
+      ],
+      "only": [
+        "*.log",
+        "Log.txt"
+      ],
+      "admin": true,
       "flat": true
     },
     {
@@ -11037,6 +12326,18 @@
       "flat": true
     },
     {
+      "id": "w2-sql-anywhere-11",
+      "label": "SQL Anywhere 11",
+      "paths": [
+        "%ProgramData%\\SQL Anywhere 11\\Diagnostics"
+      ],
+      "only": [
+        "*.dmp"
+      ],
+      "admin": true,
+      "flat": true
+    },
+    {
       "id": "w2-star-citizen",
       "label": "Star Citizen",
       "paths": [
@@ -11051,6 +12352,18 @@
       "label": "Startup Panic",
       "paths": [
         "%USERPROFILE%\\AppData\\LocalLow\\Algorock\\Startup Panic"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-starvaders",
+      "label": "StarVaders",
+      "paths": [
+        "%USERPROFILE%\\AppData\\LocalLow\\Pengonauts\\StarVaders"
       ],
       "only": [
         "*.log"
@@ -11166,6 +12479,19 @@
       "flat": false
     },
     {
+      "id": "w2-studioline-photo-basic",
+      "label": "StudioLine Photo Basic",
+      "paths": [
+        "%ProgramData%\\H&M System Software\\StudioLine Photo Basic 3"
+      ],
+      "only": [
+        "*.dmp",
+        "*.log"
+      ],
+      "admin": true,
+      "flat": true
+    },
+    {
       "id": "w2-success-story",
       "label": "Success Story",
       "paths": [
@@ -11214,6 +12540,7 @@
       "id": "w2-supermium-telemetry-2",
       "label": "Supermium Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Supermium\\User Data",
         "%LOCALAPPDATA%\\Supermium\\User Data\\*"
       ],
       "only": [
@@ -11226,6 +12553,19 @@
       "id": "w2-supermium-telemetry-3",
       "label": "Supermium Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Supermium\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-supermium-telemetry-4",
+      "label": "Supermium Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\Supermium\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\Supermium\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\Supermium\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\Supermium\\User Data\\Crashpad"
@@ -11285,6 +12625,18 @@
       "label": "Synergy",
       "paths": [
         "%USERPROFILE%\\AppData\\LocalLow\\Leikir Studio\\Synergy"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-systweak-regclean-pro",
+      "label": "Systweak RegClean Pro",
+      "paths": [
+        "%APPDATA%\\Systweak\\RegClean Pro\\Version*"
       ],
       "only": [
         "*.log"
@@ -11463,13 +12815,71 @@
       "flat": true
     },
     {
+      "id": "w2-the-clumsys-2-the-butterfly-effect",
+      "label": "The Clumsys 2: The Butterfly Effect",
+      "paths": [
+        "%APPDATA%\\BanzaiInteractive\\Clumsys2"
+      ],
+      "only": [
+        "logfile.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-the-creative-assembly-launcher",
+      "label": "The Creative Assembly Launcher",
+      "paths": [
+        "%APPDATA%\\The Creative Assembly\\Launcher"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-the-creative-assembly-launcher-2",
       "label": "The Creative Assembly Launcher",
       "paths": [
         "%APPDATA%\\The Creative Assembly\\Launcher\\Logs",
         "%APPDATA%\\The Creative Assembly\\Launcher\\electron\\Cache"
       ],
       "only": [],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-the-mystery-of-the-mary-celeste",
+      "label": "The Mystery of the Mary Celeste",
+      "paths": [
+        "%APPDATA%\\Merscom\\The Mystery of the Mary Celeste"
+      ],
+      "only": [
+        "logfile.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-the-outer-worlds",
+      "label": "The Outer Worlds",
+      "paths": [
+        "%LOCALAPPDATA%\\Indiana\\Saved\\Logs"
+      ],
+      "only": [],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-the-tiny-bang-story",
+      "label": "The Tiny Bang Story",
+      "paths": [
+        "%APPDATA%\\Colibri Games\\The Tiny Bang Story"
+      ],
+      "only": [
+        "logfile.txt"
+      ],
       "admin": false,
       "flat": true
     },
@@ -11509,6 +12919,7 @@
       "id": "w2-thorium-telemetry-2",
       "label": "Thorium Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Thorium\\User Data",
         "%LOCALAPPDATA%\\Thorium\\User Data\\*"
       ],
       "only": [
@@ -11521,6 +12932,19 @@
       "id": "w2-thorium-telemetry-3",
       "label": "Thorium Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Thorium\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-thorium-telemetry-4",
+      "label": "Thorium Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\Thorium\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\Thorium\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\Thorium\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\Thorium\\User Data\\Crashpad"
@@ -11599,6 +13023,18 @@
       "id": "w2-tomtom",
       "label": "TomTom",
       "paths": [
+        "%LOCALAPPDATA%\\TomTom\\HOME3"
+      ],
+      "only": [
+        "Log.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-tomtom-2",
+      "label": "TomTom",
+      "paths": [
         "%LOCALAPPDATA%\\TomTom\\HOME3\\cache"
       ],
       "only": [],
@@ -11649,6 +13085,18 @@
       "flat": false
     },
     {
+      "id": "w2-toshiba-flashcards",
+      "label": "Toshiba FlashCards",
+      "paths": [
+        "%LOCALAPPDATA%\\TOSHIBa\\FlashCards"
+      ],
+      "only": [
+        "log.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-trackmania-forever",
       "label": "TrackMania Forever",
       "paths": [
@@ -11657,16 +13105,6 @@
       "only": [],
       "admin": true,
       "flat": true
-    },
-    {
-      "id": "w2-trend-micro-rubotted",
-      "label": "Trend Micro RUBotted",
-      "paths": [
-        "%ProgramData%\\Trend Micro\\RUBotted\\Logs"
-      ],
-      "only": [],
-      "admin": true,
-      "flat": false
     },
     {
       "id": "w2-tribes-ascend",
@@ -11803,6 +13241,7 @@
       "id": "w2-uc-telemetry-2",
       "label": "UC Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\UC\\User Data",
         "%LOCALAPPDATA%\\UC\\User Data\\*"
       ],
       "only": [
@@ -11815,6 +13254,19 @@
       "id": "w2-uc-telemetry-3",
       "label": "UC Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\UC\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-uc-telemetry-4",
+      "label": "UC Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\UC\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\UC\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\UC\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\UC\\User Data\\Crashpad"
@@ -11839,6 +13291,7 @@
       "id": "w2-ulaa-telemetry-2",
       "label": "Ulaa Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Zoho\\Ulaa\\User Data",
         "%LOCALAPPDATA%\\Zoho\\Ulaa\\User Data\\*"
       ],
       "only": [
@@ -11851,6 +13304,19 @@
       "id": "w2-ulaa-telemetry-3",
       "label": "Ulaa Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Zoho\\Ulaa\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-ulaa-telemetry-4",
+      "label": "Ulaa Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\Zoho\\Ulaa\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\Zoho\\Ulaa\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\Zoho\\Ulaa\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\Zoho\\Ulaa\\User Data\\Crashpad"
@@ -11960,6 +13426,7 @@
       "label": "V-Ray",
       "paths": [
         "%APPDATA%\\ChaosGroup\\Cloud\\Client",
+        "%APPDATA%\\ChaosGroup\\V-Ray For SketchUp",
         "%LOCALAPPDATA%\\ChaosGroup\\Telemetry"
       ],
       "only": [
@@ -11987,6 +13454,28 @@
       "only": [],
       "admin": false,
       "flat": false
+    },
+    {
+      "id": "w2-valorant",
+      "label": "Valorant",
+      "paths": [
+        "%LOCALAPPDATA%\\VALORANT\\Saved\\Crashes"
+      ],
+      "only": [],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-valorant-2",
+      "label": "Valorant",
+      "paths": [
+        "%LOCALAPPDATA%\\VALORANT\\Saved\\Logs"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
     },
     {
       "id": "w2-vampire-survivors",
@@ -12216,6 +13705,7 @@
       "id": "w2-wavebox-telemetry-2",
       "label": "Wavebox Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Waveboxapp\\User Data",
         "%LOCALAPPDATA%\\Waveboxapp\\User Data\\*"
       ],
       "only": [
@@ -12228,6 +13718,19 @@
       "id": "w2-wavebox-telemetry-3",
       "label": "Wavebox Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Waveboxapp\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-wavebox-telemetry-4",
+      "label": "Wavebox Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\Waveboxapp\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\Waveboxapp\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\Waveboxapp\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\Waveboxapp\\User Data\\Crashpad"
@@ -12291,6 +13794,18 @@
     },
     {
       "id": "w2-west-of-loathing",
+      "label": "West of Loathing",
+      "paths": [
+        "%USERPROFILE%\\AppData\\LocalLow\\Asymmetric Software\\West of Loathing"
+      ],
+      "only": [
+        "*output_log.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-west-of-loathing-2",
       "label": "West of Loathing",
       "paths": [
         "%USERPROFILE%\\AppData\\LocalLow\\Asymmetric Software\\West of Loathing\\Crashes"
@@ -12384,6 +13899,43 @@
         "%APPDATA%\\WildTangent\\Logs"
       ],
       "only": [],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-winamp",
+      "label": "Winamp",
+      "paths": [
+        "%APPDATA%\\Winamp\\Plugins"
+      ],
+      "only": [
+        "*.dmp",
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-windscribe-vpn",
+      "label": "Windscribe VPN",
+      "paths": [
+        "%LOCALAPPDATA%\\Windscribe\\Windscribe"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-winemaker-extraordinaire",
+      "label": "Winemaker Extraordinaire",
+      "paths": [
+        "%APPDATA%\\UClick\\Winemaker Extraordinaire"
+      ],
+      "only": [
+        "logfile.txt"
+      ],
       "admin": false,
       "flat": true
     },
@@ -12685,6 +14237,18 @@
       "flat": true
     },
     {
+      "id": "w2-wizards-of-the-coast",
+      "label": "Wizards of the Coast",
+      "paths": [
+        "%USERPROFILE%\\AppData\\LocalLow\\Wizards of the Coast\\mtga"
+      ],
+      "only": [
+        "*_log.txt"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
       "id": "w2-wolfenstein-mp",
       "label": "Wolfenstein: MP",
       "paths": [
@@ -12701,6 +14265,7 @@
       "label": "Wondershare Dr.Fone",
       "paths": [
         "%ProgramData%\\Wondershare\\DriverInstall",
+        "%ProgramData%\\Wondershare\\dr.fone\\Sparrow",
         "%ProgramData%\\Wondershare\\dr.fone\\log",
         "%ProgramData%\\WsAppHelper\\Dr.Fone"
       ],
@@ -12787,7 +14352,20 @@
       "id": "w2-wondershare-recoverit",
       "label": "Wondershare Recoverit",
       "paths": [
-        "%ProgramData%\\Wondershare\\Recoverit*\\WGPSDK"
+        "%ProgramData%\\Wondershare\\Recoverit*\\WGPSDK",
+        "%ProgramData%\\Wondershare\\Recoverit*\\dataSDK"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": true,
+      "flat": true
+    },
+    {
+      "id": "w2-wondershare-repairit",
+      "label": "Wondershare Repairit",
+      "paths": [
+        "%ProgramData%\\Wondershare\\Repairit\\*SDK"
       ],
       "only": [
         "*.log"
@@ -12809,6 +14387,18 @@
     },
     {
       "id": "w2-wondershare-uniconverter",
+      "label": "Wondershare UniConverter",
+      "paths": [
+        "%ProgramData%\\Wondershare\\UniConverter*\\DataTrack"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": true,
+      "flat": true
+    },
+    {
+      "id": "w2-wondershare-uniconverter-2",
       "label": "Wondershare UniConverter",
       "paths": [
         "%ProgramData%\\Wondershare\\UniConverter*\\TempThumbDir"
@@ -12982,6 +14572,32 @@
       "id": "w2-yandex-telemetry-2",
       "label": "Yandex Telemetry",
       "paths": [
+        "%LOCALAPPDATA%\\Yandex\\YandexBrowser\\User Data",
+        "%LOCALAPPDATA%\\Yandex\\YandexBrowser\\User Data\\*"
+      ],
+      "only": [
+        "*.log"
+      ],
+      "admin": false,
+      "flat": true
+    },
+    {
+      "id": "w2-yandex-telemetry-3",
+      "label": "Yandex Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\Yandex\\YandexBrowser\\User Data"
+      ],
+      "only": [
+        "*.pma"
+      ],
+      "admin": false,
+      "flat": false
+    },
+    {
+      "id": "w2-yandex-telemetry-4",
+      "label": "Yandex Telemetry",
+      "paths": [
+        "%LOCALAPPDATA%\\Yandex\\YandexBrowser\\User Data\\*BrowserMetrics",
         "%LOCALAPPDATA%\\Yandex\\YandexBrowser\\User Data\\*\\WebRTC Logs",
         "%LOCALAPPDATA%\\Yandex\\YandexBrowser\\User Data\\Crash Reports",
         "%LOCALAPPDATA%\\Yandex\\YandexBrowser\\User Data\\Crashpad"
@@ -12989,6 +14605,18 @@
       "only": [],
       "admin": false,
       "flat": false
+    },
+    {
+      "id": "w2-ywriter",
+      "label": "yWriter",
+      "paths": [
+        "%APPDATA%\\Spacejock Software\\yWriter*"
+      ],
+      "only": [
+        "Log.txt"
+      ],
+      "admin": false,
+      "flat": true
     },
     {
       "id": "w2-zen-telemetry",

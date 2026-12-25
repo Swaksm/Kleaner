@@ -8,7 +8,7 @@
 
 use crate::catalog::{Cleaner, Level, Mode, Text};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 const JSON: &str = include_str!("../winapp2.json");
 
@@ -19,6 +19,9 @@ pub struct Entry {
     pub paths: Vec<String>,
     #[serde(default)]
     pub only: Vec<String>,
+    /// Fichiers à garder (`ExcludeKey`) : `dossier\motif`, sous-dossiers compris.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub exclude: Vec<String>,
     #[serde(default)]
     pub admin: bool,
     /// Sans RECURSE ni REMOVESELF dans Winapp2 : pas de sous-dossiers.
@@ -45,6 +48,84 @@ const DENY: &[&str] = &[
     // mods, coffres et comptes.
     "mcafee", "norton", "symantec", "kaspersky", "avast", "avira", "bitdefender", "eset", "malwarebytes", "defender",
     "drivefs", "offline", "installer", "package", "setup", "uninstall", "mods", "vault", "secret", "account", "identity",
+    // Sécurité (journaux compris), anti-spam (cache = messages), activation des jeux.
+    "antivirus", "spybot", "superantispyware", "mailwasher", "securom",
+    "antilogger", "antiransomware", "malwareterminator", "firewall", "ahnlab", "clamwin", "comodo", "f-secure", "g data",
+    "g-data", "hitmanpro", "trusteer", "nprotect", "trend micro", "security center", "magicline", "secukit",
+    r"\avg\log", r"\avg\icarus",
+];
+
+/// Cas exacts où un mot de `DENY` ne désigne pas des données : retirés du texte avant la recherche des mots.
+/// Le reste du chemin est toujours vérifié. Un ajout = une source et un test.
+const ALLOW: &[&str] = &[
+    // Unreal Engine : journaux et rapports de plantage dans <jeu>\Saved (les parties sont dans Saved\SaveGames).
+    // https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-directory-structure
+    r"\saved\logs",
+    r"\saved\crashes",
+    // Nom de programme.
+    "amazon music",
+];
+
+/// Programmes à fermer, par titre Winapp2 (qui ne les donne pas). Seulement les noms d'exe connus avec certitude :
+/// sans ligne ici, Kleaner ne sait pas si le programme est ouvert et saute seulement les fichiers verrouillés.
+const CLOSE: &[(&str, &[&str])] = &[
+    ("Adobe Acrobat", &["Acrobat.exe"]),
+    ("Adobe Acrobat Reader", &["AcroRd32.exe", "Acrobat.exe"]),
+    ("Adobe After Effects", &["AfterFX.exe"]),
+    ("Adobe Audition", &["Adobe Audition.exe"]),
+    ("Adobe Bridge", &["Adobe Bridge.exe"]),
+    ("Adobe Illustrator", &["Illustrator.exe"]),
+    ("Adobe InDesign", &["InDesign.exe"]),
+    ("Adobe Lightroom", &["Lightroom.exe"]),
+    ("Adobe Media Encoder", &["Adobe Media Encoder.exe"]),
+    ("Adobe Photoshop", &["Photoshop.exe"]),
+    ("Adobe Premiere Pro", &["Adobe Premiere Pro.exe"]),
+    ("Amazon Music", &["Amazon Music.exe"]),
+    ("Android Studio", &["studio64.exe"]),
+    ("Anthropic Claude", &["claude.exe"]),
+    ("Arduino LLC Arduino IDE", &["Arduino IDE.exe"]),
+    ("Audacity", &["Audacity.exe"]),
+    ("Autodesk AutoCAD", &["acad.exe"]),
+    ("Autodesk Revit", &["Revit.exe"]),
+    ("Battle.net", &["Battle.net.exe"]),
+    ("Bitwarden", &["Bitwarden.exe"]),
+    ("Blackmagic Design DaVinci Resolve", &["Resolve.exe"]),
+    ("Calibre", &["calibre.exe"]),
+    ("CurseForge", &["CurseForge.exe"]),
+    ("Dynalist Obsidian", &["Obsidian.exe"]),
+    ("EA App", &["EADesktop.exe"]),
+    ("Evernote", &["Evernote.exe"]),
+    ("Foobar2000", &["foobar2000.exe"]),
+    ("GOG Galaxy", &["GalaxyClient.exe"]),
+    ("HandBrake", &["HandBrake.exe"]),
+    ("Heroic Games Launcher", &["Heroic.exe"]),
+    ("Jetbrains IntelliJ IDEA", &["idea64.exe"]),
+    ("Jetbrains Pycharm", &["pycharm64.exe"]),
+    ("Jetbrains WebStorm", &["webstorm64.exe"]),
+    ("Kodi", &["kodi.exe"]),
+    ("Krita", &["krita.exe"]),
+    ("LibreOffice", &["soffice.bin"]),
+    ("LibreWolf Telemetry", &["librewolf.exe"]),
+    ("Notion", &["Notion.exe"]),
+    ("NVIDIA App", &["NVIDIA App.exe"]),
+    ("osu!", &["osu!.exe"]),
+    ("Paint.NET", &["paintdotnet.exe"]),
+    ("PHPStorm", &["phpstorm64.exe"]),
+    ("Postman", &["Postman.exe"]),
+    ("Proton Mail", &["Proton Mail.exe"]),
+    ("qBittorrent", &["qbittorrent.exe"]),
+    ("Riot Client", &["RiotClientServices.exe"]),
+    ("Roblox", &["RobloxPlayerBeta.exe"]),
+    ("Signal Messenger", &["Signal.exe"]),
+    ("Stremio", &["stremio.exe"]),
+    ("TeamViewer", &["TeamViewer.exe"]),
+    ("Telerik Fiddler Everywhere", &["Fiddler Everywhere.exe"]),
+    ("Thunderbird Telemetry", &["thunderbird.exe"]),
+    ("TIDAL", &["TIDAL.exe"]),
+    ("VLC Media Player", &["vlc.exe"]),
+    ("WhatsApp", &["WhatsApp.exe"]),
+    ("Wireshark", &["Wireshark.exe"]),
+    ("Zoom", &["Zoom.exe"]),
 ];
 
 /// Premiers dossiers sous AppData qui appartiennent à Windows ou au Store : le catalogue intégré s'en charge.
@@ -58,7 +139,7 @@ fn lower(s: &str) -> String {
 }
 
 fn denied(s: &str) -> bool {
-    let l = lower(s);
+    let l = ALLOW.iter().fold(lower(s), |l, a| l.replace(a, "|"));
     DENY.iter().any(|w| l.contains(w))
 }
 
@@ -76,13 +157,16 @@ fn comp_positive(c: &str) -> bool {
         || c.ends_with("_logs")
         || c.ends_with("_temp")
         || c.ends_with(" temp")
+        // Mesures internes de Chromium (fichiers .pma), recréées à chaque lancement.
+        || matches!(c.as_str(), "browsermetrics" | "*browsermetrics")
 }
 
-/// Un motif de fichier jetable : `*.log`, `*.tmp`, `*.dmp`…
+/// Un motif de fichier jetable : `*.log`, `*.tmp`, `*.dmp`, journaux en .txt (`output_log.txt` : jeux Unity)…
 fn pattern_positive(p: &str) -> bool {
     let p = lower(p);
     let p = p.trim_end_matches('*');
-    [".log", ".tmp", ".temp", ".dmp", ".mdmp", ".etl", ".crash"].iter().any(|e| p.ends_with(e))
+    [".log", ".tmp", ".temp", ".dmp", ".mdmp", ".etl", ".crash", ".pma", "_log.txt"].iter().any(|e| p.ends_with(e))
+        || matches!(p, "log.txt" | "logfile.txt")
 }
 
 /// Premier mot réel du chemin, après la variable.
@@ -92,29 +176,41 @@ fn components(path: &str) -> Vec<&str> {
 
 /// Le chemin (déjà converti en `%VAR%\…`) et ses motifs sont-ils acceptables ?
 fn path_ok(path: &str, only: &[String]) -> bool {
-    let Some(root) = ROOTS.iter().find(|r| path.starts_with(**r) && path[r.len()..].starts_with('\\')) else { return false };
+    refusal(path, only).is_none()
+}
+
+fn root_of(path: &str) -> Option<&'static str> {
+    ROOTS.into_iter().find(|r| path.starts_with(r) && path[r.len()..].starts_with('\\'))
+}
+
+/// Pourquoi un chemin est refusé (`None` : accepté). Le texte sert au bilan de l'import.
+fn refusal(path: &str, only: &[String]) -> Option<&'static str> {
+    const TOO_WIDE: &str = "dossier trop large ou hors des racines";
+    const FORBIDDEN: &str = "mot interdit";
+    let Some(root) = root_of(path) else { return Some(TOO_WIDE) };
     let rest = &path[root.len() + 1..];
     let comps = components(rest);
     if comps.len() < 2 || path.contains("..") || path.chars().any(char::is_control) || path.contains("\\\\") {
-        return false;
+        return Some(TOO_WIDE);
     }
     // Profil : seulement AppData\LocalLow et les dossiers cachés (.gradle…), jamais Documents, Bureau…
-    if *root == "%USERPROFILE%" && !comps[0].starts_with('.') {
-        return false;
+    if root == "%USERPROFILE%" && !comps[0].starts_with('.') {
+        return Some(TOO_WIDE);
     }
     let first = lower(comps[0]);
-    if (*root == "%LOCALAPPDATA%" || *root == "%APPDATA%") && SYSTEM_FIRST.iter().any(|s| crate::catalog::wildcard(&first, s)) {
-        return false;
+    if (root == "%LOCALAPPDATA%" || root == "%APPDATA%") && SYSTEM_FIRST.iter().any(|s| crate::catalog::wildcard(&first, s)) {
+        return Some("dossier de Windows ou du Store");
     }
     // Premier dossier qui commence par un joker (« *\Cache ») : il viserait les dossiers de tous les programmes.
     if first.starts_with(['*', '?']) {
-        return false;
+        return Some(TOO_WIDE);
     }
-    if denied(rest) || only.iter().any(|p| denied(p)) {
-        return false;
+    if denied(&path[root.len()..]) || only.iter().any(|p| denied(p)) {
+        return Some(FORBIDDEN);
     }
     let last = comps[comps.len() - 1];
-    comp_positive(last) || (!only.is_empty() && only.iter().all(|p| pattern_positive(p)))
+    let ok = comp_positive(last) || (!only.is_empty() && only.iter().all(|p| pattern_positive(p)));
+    (!ok).then_some("pas clairement jetable")
 }
 
 fn entry_ok(e: &Entry) -> bool {
@@ -122,6 +218,7 @@ fn entry_ok(e: &Entry) -> bool {
         && !denied(&e.label)
         && e.id.starts_with("w2-")
         && e.paths.iter().all(|p| path_ok(p, &e.only))
+        && e.exclude.iter().all(|x| root_of(x).is_some())
         && e.admin == e.paths.iter().any(|p| p.starts_with("%ProgramData%"))
 }
 
@@ -132,7 +229,8 @@ pub fn cleaners() -> Vec<Cleaner> {
     file.entries
         .into_iter()
         .filter(entry_ok)
-        .map(|e| Cleaner {
+        .map(|e| (CLOSE.iter().find(|c| c.0 == e.label).map_or(&[][..], |c| c.1), e))
+        .map(|(close, e)| Cleaner {
             label: Text::new(e.label.clone(), e.label),
             what: t(
                 "Cache, temporary or log files of this program (community catalog Winapp2).",
@@ -143,6 +241,8 @@ pub fn cleaners() -> Vec<Cleaner> {
                 "Nothing important. The next launch can be a little slower.",
                 "Rien d’important. Le prochain lancement peut être un peu plus lent.",
             ),
+            exclude: e.paths.iter().filter(|_| takes_leveldb(&e.only)).map(|p| format!(r"{p}\0*.log")).chain(e.exclude).collect(),
+            close: close.iter().map(|s| s.to_string()).collect(),
             id: e.id,
             group: "community".into(),
             paths: e.paths,
@@ -153,10 +253,15 @@ pub fn cleaners() -> Vec<Cleaner> {
             ask: false,
             mode: Mode::Delete,
             level: Level::Safe,
-            close: Vec::new(),
             command: None,
         })
         .collect()
+}
+
+/// `*.log` prend aussi `000003.log`, le journal d'une base LevelDB (stockage local des applis Electron et Chromium) :
+/// ce sont des données, toujours gardées.
+fn takes_leveldb(only: &[String]) -> bool {
+    only.iter().any(|p| crate::catalog::wildcard(p, "000003.log"))
 }
 
 // ---------- Conversion de Winapp2.ini (outil de développement) ----------
@@ -164,7 +269,9 @@ pub fn cleaners() -> Vec<Cleaner> {
 struct Raw {
     title: String,
     keys: Vec<String>,
-    skip: bool,
+    exclude: Vec<String>,
+    /// Raison d'écarter toute l'entrée.
+    skip: Option<&'static str>,
 }
 
 fn parse(ini: &str) -> Vec<Raw> {
@@ -175,18 +282,41 @@ fn parse(ini: &str) -> Vec<Raw> {
             continue;
         }
         if let Some(title) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
-            out.push(Raw { title: title.trim_end_matches('*').trim().to_string(), keys: Vec::new(), skip: false });
+            out.push(Raw { title: title.trim_end_matches('*').trim().to_string(), keys: Vec::new(), exclude: Vec::new(), skip: None });
         } else if let (Some((k, v)), Some(cur)) = (line.split_once('='), out.last_mut()) {
             let k = lower(k);
             if k.starts_with("filekey") {
                 cur.keys.push(v.to_string());
-            } else if k.starts_with("excludekey") || k == "warning" || (k == "default" && lower(v) == "false") {
-                // Exclusions non gérées, avertissements, et entrées que CCleaner ne coche pas : on écarte.
-                cur.skip = true;
+            } else if k.starts_with("excludekey") {
+                match exclusion(v) {
+                    Some(x) => cur.exclude.extend(x),
+                    None => cur.skip = Some("exclusion non gérée"),
+                }
+            } else if k == "warning" {
+                cur.skip = Some("avertissement");
+            } else if k == "default" && lower(v) == "false" {
+                cur.skip = Some("décochée par défaut");
             }
         }
     }
     out
+}
+
+/// `FILE|dossier\|nom` ou `PATH|dossier\|motif` → `dossier\motif`. Vide si l'exclusion ne peut pas concerner
+/// ce que Kleaner garde (registre, Program Files, Documents). `None` : on ne sait pas la respecter.
+fn exclusion(v: &str) -> Option<Vec<String>> {
+    let mut parts = v.split('|');
+    let (kind, dir) = (lower(parts.next()?), parts.next()?);
+    let elsewhere = ["%programfiles%", "%commonprogramfiles%", "%windir%", "%systemroot%", "%documents%"];
+    if kind == "reg" || elsewhere.iter().any(|r| lower(dir).starts_with(r)) {
+        return Some(Vec::new());
+    }
+    if kind != "file" && kind != "path" {
+        return None;
+    }
+    let dir = map_dir(dir)?;
+    let names = parts.next().unwrap_or("*").split(';').filter(|n| !n.is_empty());
+    Some(names.map(|n| format!("{dir}\\{}", if n == "*.*" { "*" } else { n })).collect())
 }
 
 /// `%LocalAppData%\App\Cache` → `%LOCALAPPDATA%\App\Cache`. `None` si la racine n'est pas gérée.
@@ -225,15 +355,26 @@ fn overlaps(path: &str, known: &[String]) -> bool {
     known.iter().any(|k| p == *k || p.starts_with(&format!("{k}\\")) || k.starts_with(&format!("{p}\\")))
 }
 
+/// Ce que l'import écarte, compté par raison : entrées entières et lignes `FileKey`.
+pub type Dropped = BTreeMap<(&'static str, &'static str), usize>;
+
 /// Convertit le contenu de Winapp2.ini. `base` : catalogue intégré (pour éviter les doublons).
-pub fn convert(ini: &str, base: &[Cleaner]) -> Vec<Entry> {
+pub fn convert(ini: &str, base: &[Cleaner]) -> (Vec<Entry>, Dropped) {
+    let mut dropped = Dropped::new();
+    let mut drop = |what, why| *dropped.entry((what, why)).or_default() += 1;
     let covered = covered_words(base);
     let known: Vec<String> = base.iter().flat_map(|c| c.paths.iter().map(|p| lower(p))).collect();
     let mut out: Vec<Entry> = Vec::new();
     let mut used: HashSet<String> = HashSet::new();
-    for raw in parse(ini).into_iter().filter(|r| !r.skip && !denied(&r.title)) {
+    for raw in parse(ini) {
+        let why = if raw.keys.is_empty() { Some("registre seulement") } else { raw.skip };
+        if let Some(why) = why.or_else(|| denied(&raw.title).then_some("mot interdit dans le titre")) {
+            drop("entrée", why);
+            continue;
+        }
         let title_words: Vec<String> = lower(&raw.title).split(|c: char| !c.is_alphanumeric()).map(String::from).collect();
         if title_words.iter().any(|w| covered.contains(w) || (w.len() >= 5 && covered.iter().any(|c| c.len() >= 5 && w.starts_with(c.as_str())))) {
+            drop("entrée", "déjà dans le catalogue intégré");
             continue;
         }
         // Un nettoyage par jeu de motifs : (motifs, dossiers).
@@ -250,8 +391,12 @@ pub fn convert(ini: &str, base: &[Cleaner]) -> Vec<Entry> {
                 flags.push(lower(second));
             }
             let flat = !flags.iter().any(|f| f == "recurse" || f == "removeself");
-            let Some(path) = map_dir(dir) else { continue };
+            let Some(path) = map_dir(dir) else {
+                drop("ligne", "racine non gérée");
+                continue;
+            };
             if overlaps(&path, &known) {
+                drop("ligne", "déjà dans le catalogue intégré");
                 continue;
             }
             let mut only: Vec<String> = pats.split(';').map(str::trim).filter(|p| !p.is_empty()).map(String::from).collect();
@@ -259,7 +404,14 @@ pub fn convert(ini: &str, base: &[Cleaner]) -> Vec<Entry> {
                 only.clear();
             }
             only.sort();
-            if !path_ok(&path, &only) {
+            // Dossier qui n'est pas jetable en entier : on garde seulement les motifs jetables (« *.log;*.db » → « *.log »).
+            // Pas « *.log » avec les sous-dossiers : mêlé à d'autres fichiers, ce peut être des conversations (SecondLife).
+            let disposable = |p: &String| pattern_positive(p) && (flat || !takes_leveldb(std::slice::from_ref(p)));
+            if !comp_positive(path.rsplit('\\').next().unwrap_or("")) && !only.iter().all(|p| pattern_positive(p)) && only.iter().any(disposable) {
+                only.retain(disposable);
+            }
+            if let Some(why) = refusal(&path, &only) {
+                drop("ligne", why);
                 continue;
             }
             match groups.iter_mut().find(|g| g.0 == only && g.1 == flat) {
@@ -278,13 +430,13 @@ pub fn convert(ini: &str, base: &[Cleaner]) -> Vec<Entry> {
                 continue;
             }
             let admin = paths.iter().any(|p| p.starts_with("%ProgramData%"));
-            let entry = Entry { id, label: raw.title.clone(), paths, only, admin, flat };
+            let entry = Entry { id, label: raw.title.clone(), paths, only, exclude: raw.exclude.clone(), admin, flat };
             if entry_ok(&entry) && entry.label.chars().count() <= 100 {
                 out.push(entry);
             }
         }
     }
-    out
+    (out, dropped)
 }
 
 #[cfg(test)]
@@ -297,6 +449,7 @@ mod tests {
             label: "Test".into(),
             paths: vec![path.into()],
             only: only.iter().map(|s| s.to_string()).collect(),
+            exclude: Vec::new(),
             admin: path.starts_with("%ProgramData%"),
             flat: false,
         }
@@ -337,6 +490,44 @@ mod tests {
         assert!(!entry_ok(&admin), "ProgramData demande admin");
     }
 
+    /// Un cas exact de `ALLOW` ne libère que lui : le reste du chemin est toujours vérifié.
+    #[test]
+    fn exact_exceptions_do_not_open_anything_else() {
+        assert!(entry_ok(&e("w2-a", r"%LOCALAPPDATA%\Game\Saved\Logs", &[])));
+        assert!(entry_ok(&e("w2-a", r"%LOCALAPPDATA%\Game\Saved\Crashes", &[])));
+        assert!(entry_ok(&e("w2-a", r"%LOCALAPPDATA%\Amazon Music\Logs", &[])));
+        assert!(!entry_ok(&e("w2-a", r"%LOCALAPPDATA%\Game\Saved\SaveGames\Cache", &[])));
+        assert!(!entry_ok(&e("w2-a", r"%LOCALAPPDATA%\Game\Saved\Cache", &[])));
+        assert!(!entry_ok(&e("w2-a", r"%LOCALAPPDATA%\Amazon Music\Downloads\Cache", &[])));
+        assert!(!entry_ok(&e("w2-a", r"%LOCALAPPDATA%\My Music\Cache", &[])));
+    }
+
+    #[test]
+    fn new_disposable_names_are_exact() {
+        assert!(entry_ok(&e("w2-a", r"%LOCALAPPDATA%\Vendor\User Data\BrowserMetrics", &[])));
+        for p in ["output_log.txt", "*_log.txt", "log.txt", "logfile.txt", "*.pma"] {
+            assert!(entry_ok(&e("w2-a", r"%APPDATA%\Vendor\App", &[p])), "{p}");
+        }
+        for p in ["*.txt", "*log.txt", "changelog.txt", "catalog.txt", "notes.txt", "*"] {
+            assert!(!entry_ok(&e("w2-a", r"%APPDATA%\Vendor\App", &[p])), "{p}");
+        }
+    }
+
+    #[test]
+    fn leveldb_logs_and_open_programs_are_protected() {
+        assert!(takes_leveldb(&["*.log".into()]) && !takes_leveldb(&["debug.log".into()]) && !takes_leveldb(&[]));
+        let all = cleaners();
+        for c in all.iter().filter(|c| takes_leveldb(&c.only)) {
+            assert!(c.paths.iter().all(|p| c.exclude.contains(&format!(r"{p}\0*.log"))), "{}", c.id);
+        }
+        for (label, exes) in CLOSE {
+            assert!(all.iter().any(|c| c.label.en == *label && c.close == *exes), "titre absent de winapp2.json : {label}");
+        }
+        let mut bad = e("w2-a", r"%APPDATA%\Vendor\App\Cache", &[]);
+        bad.exclude = vec![r"C:\x\*".into()];
+        assert!(!entry_ok(&bad), "exclusion hors des racines : refusée");
+    }
+
     #[test]
     fn conversion_maps_filters_and_skips_what_it_cannot_honour() {
         let ini = "\
@@ -359,15 +550,32 @@ Default=False
 FileKey1=%AppData%\\Risky\\App\\Cache|*.*
 
 [Excluding Cache *]
-ExcludeKey1=FILE|%AppData%\\Excluding\\App\\Cache|keep.me
+ExcludeKey1=FILE|%AppData%\\Excluding\\App\\Cache\\|keep.me
+ExcludeKey2=PATH|%AppData%\\Excluding\\App\\Cache\\sub\\|*.*
+ExcludeKey3=PATH|%ProgramFiles%\\Excluding\\|*.*
 FileKey1=%AppData%\\Excluding\\App\\Cache|*.*
+
+[Unknown Exclusion Cache *]
+ExcludeKey1=PATH|%SystemDrive%\\Elsewhere\\|*.*
+FileKey1=%AppData%\\Unknown\\App\\Cache|*.*
+
+[Mixed Patterns *]
+FileKey1=%AppData%\\Mixed\\App|*.log;*.db;user.dat
+FileKey2=%AppData%\\Mixed\\Chats|*.log;*.txt|RECURSE
 
 [Chrome Cache *]
 FileKey1=%LocalAppData%\\Google\\Chrome\\Cache|*.*
 ";
         let base = [Cleaner { label: Text::new("Google Chrome: cache", ""), ..sample() }];
-        let got = convert(ini, &base);
-        assert_eq!(got.len(), 2, "{got:?}");
+        let (got, dropped) = convert(ini, &base);
+        assert_eq!(got.len(), 4, "{got:?}");
+        let keep = [r"%APPDATA%\Excluding\App\Cache\keep.me", r"%APPDATA%\Excluding\App\Cache\sub\*"];
+        assert_eq!(got[2].exclude, keep, "exclusions gardées, sauf celles de Program Files");
+        assert_eq!((got[3].only.as_slice(), got[3].paths.len()), (["*.log".to_string()].as_slice(), 1), "seulement les motifs jetables, sans sous-dossiers");
+        assert_eq!(dropped[&("entrée", "exclusion non gérée")], 1);
+        assert_eq!(dropped[&("entrée", "décochée par défaut")], 1);
+        assert_eq!(dropped[&("entrée", "mot interdit dans le titre")], 1);
+        assert_eq!(dropped[&("ligne", "racine non gérée")], 1);
         assert_eq!(got[0].id, "w2-example-app-cache");
         let want = [r"%LOCALAPPDATA%\Example\App\Cache", r"%LOCALAPPDATA%\Example\App\Temp"];
         assert_eq!(got[0].paths, want, "« Temp|RECURSE » : drapeau, pas motif");
@@ -396,6 +604,7 @@ FileKey1=%LocalAppData%\\Google\\Chrome\\Cache|*.*
             effect: Text::default(),
             paths: Vec::new(),
             only: Vec::new(),
+            exclude: Vec::new(),
             older_than_hours: 0,
             flat: false,
             admin: false,
@@ -417,6 +626,21 @@ FileKey1=%LocalAppData%\\Google\\Chrome\\Cache|*.*
         assert_eq!(cleaners().len(), file.entries.len());
     }
 
+    /// Essai à blanc sur la vraie machine : fichiers communautaires qui seraient supprimés, sans rien toucher.
+    #[test]
+    #[ignore]
+    fn preview_real() {
+        for c in cleaners() {
+            let (r, list) = crate::catalog::preview(&c);
+            if r.files > 0 {
+                println!("{} : {} fichiers, {} octets, ouvert : {:?}", c.label.en, r.files, r.bytes, crate::catalog::running(&c.close));
+                for (p, _) in list.iter().take(8) {
+                    println!("    {p}");
+                }
+            }
+        }
+    }
+
     /// Régénère `winapp2.json` : `WINAPP2_INI=<Winapp2.ini> cargo test --release winapp2::tests::regenerate -- --ignored --nocapture`.
     #[test]
     #[ignore]
@@ -424,8 +648,11 @@ FileKey1=%LocalAppData%\\Google\\Chrome\\Cache|*.*
         let path = std::env::var("WINAPP2_INI").expect("WINAPP2_INI");
         let ini = std::fs::read_to_string(&path).unwrap();
         let version = ini.lines().find_map(|l| l.strip_prefix("; Version: ")).unwrap_or("?").trim().to_string();
-        let entries = convert(&ini, crate::catalog::base());
-        println!("{} entrées Winapp2 → {} nettoyages", parse(&ini).len(), entries.len());
+        let (entries, dropped) = convert(&ini, crate::catalog::base());
+        println!("{} entrées Winapp2 → {} nettoyages. Écarté :", parse(&ini).len(), entries.len());
+        for ((what, why), n) in &dropped {
+            println!("{n:>6}  {what} : {why}");
+        }
         let file = File {
             source: "https://github.com/MoscaDotTo/Winapp2".into(),
             license: "CC-BY-SA-4.0".into(),

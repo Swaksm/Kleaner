@@ -55,6 +55,6 @@ Everything Kleaner's built-in catalog can permanently delete (46 items). Items f
 
 Browser and app caches only target cache folders (`Cache`, `Code Cache`, `GPUCache`, `cache2`…). A test fails the build if a catalog path touches `Cookies`, `Local Storage`, `IndexedDB`, `Login Data`, `Session Storage`, `Network`, `Service Worker`.
 
-On top of this list, a **community catalog** adds about 1100 caches, temporary files and logs of other programs. It comes from [Winapp2](https://github.com/MoscaDotTo/Winapp2), filtered by Kleaner (see [WINAPP2-NOTICE.md](../WINAPP2-NOTICE.md)). Those items are never ticked for you.
+On top of this list, a **community catalog** adds about 1200 caches, temporary files and logs of other programs. It comes from [Winapp2](https://github.com/MoscaDotTo/Winapp2), filtered by Kleaner (see [WINAPP2-NOTICE.md](../WINAPP2-NOTICE.md)). Those items are never ticked for you.
 
 Want an app added? Open an issue with the cache folder and a source showing it is safe to delete.

@@ -6,6 +6,17 @@ Versions follow [semantic versioning](https://semver.org/). Pre-releases (`-rc`)
 
 ## Unreleased
 
+### Added
+
+- **Community catalog**: 1,291 cleanups instead of 1,165, from the latest Winapp2 (version 261121): logs and crash reports of Unreal Engine games, usage metrics of many browsers, OBS Studio, NVIDIA App and others. Nothing is ticked for you, as before.
+- **Community catalog**: search a program by name; the list is sorted by program.
+- Kleaner now asks to close well-known programs of the community catalog before cleaning them.
+
+### Safety
+
+- Files that Winapp2 excludes are now always kept, and so are the `.log` files that belong to the local database of Electron and Chromium apps.
+- Logs and caches of security software (antivirus, firewall) are no longer in the community catalog.
+
 ## [1.3.3] - 2026-12-16
 
 Pre-releases: 1.3.3-rc1.

@@ -16,7 +16,7 @@ Kleaner is made by Matthieu Izac (swaks, GitHub: Swaksm). First released in Octo
 **What it does**
 
 - Scan: largest files and folders, disk map, breakdown by type. Each large item gets a verdict (safe, clean with its tool, uninstall, breaks something, your files, system, unknown). Without a rule the verdict is "unknown": Kleaner never guesses.
-- Cleanup: 46 built-in items plus about 1100 from the community catalog: browser caches (users stay logged in), Windows temporary files, Windows Update downloads, crash dumps, developer caches (npm, pip, Gradle, Cargo, NuGet and others), game launchers. Nothing is ticked in advance; an exact list of files can be shown before deletion.
+- Cleanup: 46 built-in items plus about 1200 from the community catalog: browser caches (users stay logged in), Windows temporary files, Windows Update downloads, crash dumps, developer caches (npm, pip, Gradle, Cargo, NuGet and others), game launchers. Nothing is ticked in advance; an exact list of files can be shown before deletion.
 - Heavy cleanups (administrator): Windows.old, WinSxS through DISM, hibernation file (hiberfil.sys), old restore points, CompactOS. A Windows restore point is offered first.
 - Old code projects: `node_modules`, `.venv`, `target`, `.gradle`, with the command that rebuilds each one.
 - Duplicates, photos and videos, leftovers of uninstalled programs, preinstalled Store apps, startup programs, broken shortcuts, OneDrive and Dropbox online-only files, moving a folder to another drive, a read-only health and security check-up. Kleaner is not an antivirus.

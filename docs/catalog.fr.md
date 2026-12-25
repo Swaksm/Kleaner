@@ -55,6 +55,6 @@ Tout ce que le catalogue intégré de Kleaner peut supprimer définitivement (46
 
 Les caches de navigateurs et d'applications ne visent que des dossiers de cache (`Cache`, `Code Cache`, `GPUCache`, `cache2`…). Un test fait échouer la compilation si un chemin du catalogue touche `Cookies`, `Local Storage`, `IndexedDB`, `Login Data`, `Session Storage`, `Network`, `Service Worker`.
 
-En plus de cette liste, un **catalogue communautaire** ajoute environ 1100 caches, fichiers temporaires et journaux d'autres programmes. Il vient de [Winapp2](https://github.com/MoscaDotTo/Winapp2), filtré par Kleaner (voir [WINAPP2-NOTICE.md](../WINAPP2-NOTICE.md)). Ces éléments ne sont jamais cochés pour toi.
+En plus de cette liste, un **catalogue communautaire** ajoute environ 1200 caches, fichiers temporaires et journaux d'autres programmes. Il vient de [Winapp2](https://github.com/MoscaDotTo/Winapp2), filtré par Kleaner (voir [WINAPP2-NOTICE.md](../WINAPP2-NOTICE.md)). Ces éléments ne sont jamais cochés pour toi.
 
 Tu veux qu'une appli soit ajoutée ? Ouvre un ticket avec le dossier de cache et une source qui montre qu'il se supprime sans risque.
