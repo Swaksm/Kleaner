@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kleaner 2.0.0 : wireframes</title>
+<style>
+/* Structure seulement : gris, police système, pas de couleurs finales. */
+:root { --ink:#222; --mid:#666; --line:#c4c4c4; --soft:#ececec; --paper:#fff; --fill:#d9d9d9 }
+* { box-sizing:border-box }
+body { margin:0; font:15px/1.45 system-ui,"Segoe UI",sans-serif; color:var(--ink); background:#f4f4f4 }
+button,input,select { font:inherit; color:inherit }
+button { cursor:pointer }
+:focus-visible { outline:3px solid #222; outline-offset:2px }
+.tools { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; padding:12px 16px; background:#fff; border-bottom:1px solid var(--line) }
+.tools label { display:flex; gap:6px; align-items:center }
+.tools select { padding:4px 6px }
+.stage { padding:20px 16px 40px; overflow-x:auto }
+.win { position:relative; display:flex; margin:0 auto; background:var(--paper); border:2px solid #888; border-radius:8px; overflow:hidden }
+.note { margin:0 auto 14px; color:var(--mid) }
+nav { width:210px; flex:none; display:flex; flex-direction:column; gap:4px; padding:16px 10px; background:var(--soft) }
+.logo { font-weight:700; padding:0 10px 12px }
+nav button { display:flex; gap:10px; align-items:center; border:0; background:none; text-align:left; padding:9px 10px; border-radius:6px; overflow-wrap:anywhere }
+nav button[aria-current] { background:var(--fill); font-weight:600 }
+nav .sp { flex:1 }
+nav svg { flex:none; width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
+.small nav { width:60px }
+.small nav span { display:none }
+.small nav button { justify-content:center }
+.small .logo { text-align:center }
+main { flex:1; min-width:0; overflow:auto; padding:22px 28px }
+h1 { font-size:22px; margin:0 0 14px }
+h2 { font-size:16px; margin:22px 0 8px }
+p { margin:0 0 10px; max-width:65ch }
+.tabs { display:flex; flex-wrap:wrap; gap:4px; border-bottom:1px solid var(--line); margin-bottom:18px }
+.tabs button { border:0; background:none; padding:8px 12px; border-bottom:3px solid transparent }
+.tabs button[aria-selected=true] { border-color:var(--ink); font-weight:600 }
+.row { display:flex; flex-wrap:wrap; gap:10px; align-items:center }
+.grow { flex:1; min-width:0 }
+.b { border:1px solid #888; background:#fff; border-radius:6px; padding:8px 14px }
+.b.main { background:#333; border-color:#333; color:#fff; font-weight:600 }
+.b[aria-pressed=true] { background:var(--fill); font-weight:600 }
+.b:disabled { opacity:.45; cursor:default }
+.link { border:0; background:none; text-decoration:underline; padding:4px 0; text-align:left }
+.mute { color:var(--mid) }
+.r { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap }
+.list { list-style:none; margin:0 0 14px; padding:0 }
+.list>li { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; padding:11px 0; border-bottom:1px solid var(--soft) }
+.list small,.sub { display:block; color:var(--mid); font-size:13px }
+.bar { height:12px; background:var(--soft); border-radius:6px; overflow:hidden; margin:4px 0 12px }
+.bar i { display:block; height:100%; background:#8a8a8a }
+.ph { display:grid; place-items:center; background:repeating-linear-gradient(45deg,#eee 0 10px,#e4e4e4 10px 20px); color:var(--mid); border-radius:6px; min-height:130px; margin-bottom:12px; text-align:center; padding:8px }
+.cols { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:14px }
+.tpl { border:1px solid var(--line); border-radius:8px; padding:14px; display:flex; flex-direction:column; gap:8px }
+.tpl .sub { flex:1 }
+.big { font-size:30px; font-weight:700 }
+.tag { border:1px solid #999; border-radius:4px; font-size:12px; padding:1px 6px; white-space:nowrap }
+.steps { display:flex; flex-wrap:wrap; gap:6px 18px; padding:0; margin:0 0 16px; list-style:none; color:var(--mid) }
+.steps [aria-current] { color:var(--ink); font-weight:700 }
+.foot { position:sticky; bottom:-22px; background:#fff; border-top:1px solid var(--line); margin:20px -28px -22px; padding:12px 28px; display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between }
+.field { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; padding:8px 0 }
+.field input[type=number] { width:70px }
+.win input:not([type=checkbox]):not([type=radio]),.win select { padding:6px 8px; border:1px solid #999; border-radius:5px; max-width:100% }
+.sw { width:42px; height:24px; border:1px solid #777; border-radius:12px; background:#fff; padding:2px; flex:none }
+.sw::before { content:""; display:block; width:18px; height:18px; border-radius:50%; background:#777 }
+.sw[aria-checked=true] { background:#555 }
+.sw[aria-checked=true]::before { background:#fff; margin-left:18px }
+.veil { position:absolute; inset:0; background:#0006; display:grid; place-items:center; padding:20px }
+.dlg { background:#fff; border-radius:8px; padding:22px; width:min(560px,100%); max-height:100%; overflow:auto }
+.warn { border:1px solid #888; border-radius:6px; background:var(--soft); padding:8px 12px; margin:8px 0; max-width:65ch }
+pre { background:var(--soft); padding:12px; border-radius:6px; overflow:auto; font-size:13px }
+</style>
+</head>
+<body>
+<div class="tools">
+  <label><span data-l="screen"></span><select id="pick"></select></label>
+  <label><span data-l="lang"></span><select id="lang"><option value="0">Français</option><option value="1">English</option><option value="2">Deutsch (menus)</option><option value="3">Русский (меню)</option></select></label>
+  <label><span data-l="size"></span><select id="size"><option value="1100x720">1100 × 720</option><option value="800x560">800 × 560</option></select></label>
+</div>
+<div class="stage"><p class="note" id="note"></p><div class="win" id="win"></div></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const S = { at: "home", step: 1, tab: { files: 0, cleanup: 0, pc: 0 }, scan: "before", over: null, adv: false, auto: true, tasks: true, when: "weekly", on: {}, q: "", lang: 0, size: "1100x720" };
+// Textes : français, anglais, puis allemand et russe pour les menus et les boutons (les plus longs). Absent : anglais.
+const T = (...a) => a[S.lang] ?? a[1];
+const num = (n) => (S.lang === 1 ? String(n).replace(",", ".") : String(n));
+const GB = (n) => num(n) + T(" Go", " GB", " GB", " ГБ");
+const MB = (n) => num(n) + T(" Mo", " MB", " MB", " МБ");
+const go = (to, label, cls = "b") => `<button class="${cls}" data-go="${to}">${label}</button>`;
+const off = (label) => `<button class="b" disabled>${label}</button>`;
+const ICON = {
+  home: "M4 11 12 4l8 7v9h-5v-6H9v6H4z", files: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5", cleanup: "M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z",
+  auto: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2", pc: "M3 5h18v11H3zM9 20h6M12 16v4", log: "M6 3h12v18H6zM9 8h6M9 12h6M9 16h4", settings: "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",
+};
+const NAV = () => [
+  ["home", T("Accueil", "Home", "Start", "Главная")],
+  ["files", T("Fichiers", "Files", "Dateien", "Файлы")],
+  ["cleanup", T("Nettoyage", "Cleanup", "Bereinigung", "Очистка")],
+  ["auto", T("Automatisation", "Automation", "Automatisierung", "Автоматизация")],
+  ["pc", T("Mon PC", "My PC", "Mein PC", "Мой ПК")],
+  null,
+  ["log", T("Journal", "Log", "Protokoll", "Журнал")],
+  ["settings", T("Paramètres", "Settings", "Einstellungen", "Настройки")],
+];
+const name = (id) => NAV().find((n) => n && n[0] === id)[1];
+const TABS = () => ({
+  files: [T("Vue d'ensemble", "Overview", "Übersicht", "Обзор"), T("Photos & vidéos", "Photos & videos", "Fotos & Videos", "Фото и видео"), T("Doublons", "Duplicates", "Duplikate", "Дубликаты"), T("Cloud", "Cloud", "Cloud", "Облако")],
+  cleanup: [T("Vue d'ensemble", "Overview", "Übersicht", "Обзор"), T("Conseils", "Tips", "Tipps", "Советы"), T("Vieux projets", "Old projects", "Alte Projekte", "Старые проекты"), T("Raccourcis cassés", "Broken shortcuts", "Defekte Verknüpfungen", "Нерабочие ярлыки")],
+  pc: [T("Programmes", "Programs", "Programme", "Программы"), T("Démarrage", "Startup", "Autostart", "Автозагрузка"), T("Santé et sécurité", "Health & security", "Zustand & Sicherheit", "Состояние ПК"), T("Mises à jour et pilotes", "Updates & drivers", "Updates & Treiber", "Обновления")],
+});
+// Textes utilisés à plusieurs endroits.
+const W = {
+  see: () => T("Voir", "See", "Ansehen", "Показать"),
+  open: () => T("Ouvrir", "Open", "Öffnen", "Открыть"),
+  cancel: () => T("Annuler", "Cancel", "Abbrechen", "Отмена"),
+  bin: () => T("Mettre à la Corbeille", "Move to Recycle Bin", "In den Papierkorb verschieben", "Переместить в корзину"),
+  uninstall: () => T("Désinstaller", "Uninstall", "Deinstallieren", "Удалить"),
+  scan: () => T("Analyser mon PC", "Scan my PC", "Meinen PC analysieren", "Анализировать мой ПК"),
+  task: () => T("Nouvelle tâche", "New task", "Neue Aufgabe", "Новая задача"),
+  files: () => T("fichiers", "files"),
+  temp: () => T("Fichiers temporaires", "Temporary files"),
+  chrome: () => T("Cache de Chrome", "Chrome cache"),
+  recycle: () => T("Corbeille", "Recycle Bin"),
+  light: () => T("Léger", "Light"),
+  dev: () => T("Développeur", "Developer"),
+  gamer: () => T("Joueur", "Gamer"),
+  monthly: () => T("chaque mois", "every month"),
+  days: () => T("jours", "days"),
+};
+const li = (label, sub, size = "", act = "") => `<li><div class="grow">${label}${sub ? `<small>${sub}</small>` : ""}</div><span class="r">${size}</span>${act}</li>`;
+const tick = (label, sub, size, on, tag = "") => `<li><input type="checkbox" ${on ? "checked" : ""} aria-label="${label}"><div class="grow">${label}${tag ? ` <span class="tag">${tag}</span>` : ""}<small>${sub}</small></div><span class="r">${size}</span></li>`;
+const sw = (id, on, label) => `<button class="sw" role="switch" data-sw="${id}" aria-checked="${S.on[id] ?? on}" aria-label="${label}"></button>`;
+const list = (...items) => `<ul class="list">${items.join("")}</ul>`;
+const head = () => `<h1>${name(S.at)}</h1><div class="tabs" role="tablist">${TABS()[S.at].map((t, i) => `<button role="tab" aria-selected="${i === S.tab[S.at]}" data-go="${S.at}/${i}">${t}</button>`).join("")}</div>`;
+
+const PAGES = {
+  home() {
+    const disk = (l, free, total, used) => `${l} · ${GB(free)} ${T("libres sur", "free of")} ${GB(total)}<div class="bar"><i style="width:${used}%"></i></div>`;
+    const top = {
+      before: () => `<p>${T("Kleaner regarde ce qui prend de la place. Rien n'est supprimé.", "Kleaner looks at what takes space. Nothing is deleted.")}</p>${go("!scan", W.scan(), "b main")}`,
+      during: () => `<div role="status"><p><b>${T("Analyse en cours", "Scanning", "Analyse läuft", "Идёт анализ")}</b> · 412 000 ${W.files()}</p><div class="bar"><i style="width:55%"></i></div></div>${go("!stop", T("Arrêter", "Stop", "Anhalten", "Остановить"))}`,
+      after: () => `<div class="big">${GB("22,7")}</div><p>${T("à libérer sans risque. Tu verras la liste avant de confirmer.", "to free without risk. You see the list before confirming.")}</p>
+        <div class="row">${go("cleanup/0", T("Nettoyer sans risque", "Clean risk-free", "Risikofrei bereinigen", "Очистить без риска"), "b main")}${go("!scan", T("Analyser à nouveau", "Scan again", "Erneut analysieren", "Повторить анализ"), "link")}</div>
+        <h2>${T("À regarder aussi", "Also worth a look")}</h2>${list(
+          li(T("Plus gros fichiers et dossiers", "Biggest files and folders"), T("ce que chacun est, et ce qui casse sans lui", "what each one is, and what breaks without it"), "", go("files/0", W.see())),
+          li(TABS().files[2], "", GB("3,1"), go("files/2", W.see())),
+          li(T("Restes de programmes désinstallés", "Leftovers of uninstalled programs"), "", GB("8,7"), go("pc/0", W.see())),
+          li(TABS().cleanup[2], "", GB("9,5"), go("cleanup/2", W.see())),
+        )}`,
+    }[S.scan]();
+    const auto = S.tasks
+      ? list(li(`${T("Prochaine tâche :", "Next task:")} ${W.light()}`, T("dimanche à 20:00", "Sunday at 20:00"), "", go("auto", W.see())), li(T("Dernier résultat", "Last result"), T("dimanche dernier, sans erreur", "last Sunday, no error"), GB("1,4"), go("log", W.see())))
+      : `<p class="mute">${T("Aucune tâche.", "No task yet.")}</p>${go("auto", T("Voir les modèles", "See templates"))}`;
+    return `<h1>${name("home")}</h1>${top}<h2>${T("Tes disques", "Your drives")}</h2>${disk("C:", 112, 476, 76)}${disk("D:", 611, 1000, 39)}<h2>${name("auto")}</h2>${auto}`;
+  },
+  files() {
+    if (S.tab.files === 0 && S.scan !== "after")
+      return `${head()}<p>${T("Lance une analyse pour voir la carte du disque et les plus gros fichiers.", "Run a scan to see the disk map and the biggest files.")}</p>${go("!scan", W.scan(), "b main")}`;
+    return head() + [
+      () => `<div class="ph">${T("Carte du disque (un clic ouvre le dossier)", "Disk map (click to open a folder)")}</div><h2>${T("Plus gros dossiers et fichiers", "Biggest folders and files")}</h2>${list(
+        li("docker_data.vhdx", T("Disque de Docker · le supprimer casse Docker", "Docker disk · deleting it breaks Docker"), GB("41,2"), off(W.open())),
+        li("Videos\\Rushs", T("Fichiers personnels", "Personal files"), GB(38), off(T("Déplacer", "Move", "Verschieben", "Переместить"))),
+        li("data.bin", T("Inconnu · Proposer une règle", "Unknown · Propose a rule"), GB("1,8"), off(W.open())),
+      )}`,
+      () => `<div class="row"><input type="search" aria-label="${T("Chercher un nom ou un dossier", "Search a name or folder")}" placeholder="${T("Chercher un nom ou un dossier", "Search a name or folder")}"><select aria-label="${T("Date", "Date")}"><option>${T("Toutes les dates", "Any date")}</option></select></div><br><div class="cols"><div class="ph">IMG_2041.jpg</div><div class="ph">Holiday.mp4</div><div class="ph">IMG_1987.jpg</div></div>${go("!none", W.bin(), "b main")}`,
+      () => `<p>${T("Une copie reste toujours.", "One copy always stays.")}</p>${list(tick("report (1).pdf", "Documents · Downloads", MB(12), true), tick("IMG_2041 - Copy.jpg", "Pictures · Desktop", MB(8), true))}${go("!none", W.bin(), "b main")}`,
+      () => `<p>${T("Les fichiers restent en ligne, ils quittent seulement ce PC.", "Files stay online, they only leave this PC.")}</p>${list(tick("OneDrive\\Photos 2022", T("pas ouvert depuis 1 an", "not opened for 1 year"), GB("6,2"), false))}${go("!none", T("Libérer de l'espace", "Free up space", "Speicherplatz freigeben", "Освободить место"), "b main")}`,
+    ][S.tab.files]();
+  },
+  cleanup() {
+    const fold = (n, s) => `<li><span aria-hidden="true">▸</span><div class="grow">${n}</div><span class="r">${s}</span></li>`;
+    return head() + [
+      () => `<div class="row"><b class="grow">2 ${T("cochés", "ticked", "angehakt", "отмечено")} · ${GB("9,6")}</b>${go("!test", T("Voir la liste exacte", "Preview the exact list", "Genaue Liste anzeigen", "Показать точный список"), "link")}${go("!none", T("Nettoyer la sélection", "Clean selection", "Auswahl bereinigen", "Очистить выбранное"), "b main")}</div>${list(
+        tick(W.temp(), T("Rien ne change", "Nothing changes"), GB("7,4"), true),
+        tick(W.chrome(), T("Tu restes connecté", "You stay logged in"), GB("2,2"), true),
+        fold(T("Applications", "Apps", "Apps", "Приложения"), GB("2,9")),
+        fold(T("Outils de développement", "Developer tools", "Entwicklertools", "Инструменты разработчика"), GB("12,6")),
+        fold(T("Catalogue communautaire", "Community catalog", "Community-Katalog", "Каталог сообщества"), GB("0,3")),
+        fold(T("Nettoyages lourds", "Heavy cleanups", "Große Bereinigungen", "Глубокая очистка"), ""),
+      )}${go("new/1", T("Faire ce nettoyage automatiquement", "Do this cleanup automatically", "Diese Bereinigung automatisch ausführen", "Выполнять эту очистку автоматически"), "link")}`,
+      () => `${list(tick("setup-game.exe", T("installeur de plus de 30 jours", "installer older than 30 days"), MB(640), false), li("Big Game", T("pas lancé depuis 6 mois", "not played for 6 months"), GB("38,4"), off(W.uninstall())))}${go("!none", W.bin(), "b main")}`,
+      () => `${list(tick("old-site\\node_modules", T("pas touché depuis 14 mois · npm install le recrée", "untouched for 14 months · npm install rebuilds it"), GB("1,1"), false))}${go("!none", T("Supprimer les dossiers cochés", "Delete ticked folders", "Angehakte Ordner löschen", "Удалить отмеченные папки"), "b main")}`,
+      () => `${list(tick("Old game.lnk", `D:\\Games\\game.exe ${T("introuvable", "not found")}`, "", false))}${go("!none", W.bin(), "b main")}`,
+    ][S.tab.cleanup]();
+  },
+  auto() {
+    const tpl = (n, what, when) => `<div class="tpl"><b>${n}</b><div class="sub">${what}<br>${when}</div>${go("new/3", T("Vérifier et activer", "Review and turn on", "Prüfen und aktivieren", "Проверить и включить"))}</div>`;
+    const more = T("Lancer maintenant, modifier, dupliquer, exporter, supprimer", "Run now, edit, duplicate, export, delete");
+    const task = (id, n, when, res, on) => `<li>${sw(id, on, n)}<div class="grow">${n}<small>${when}</small><small>${res}</small></div>${go("!test", T("Essai à blanc", "Test run", "Testlauf", "Пробный запуск"))}<button class="b" data-go="new/2" aria-label="${more}" title="${more}">⋯</button></li>`;
+    return `<h1>${name("auto")}</h1><div class="row">${go("new/1", W.task(), "b main")}${go("!import", T("Importer", "Import", "Importieren", "Импорт"))}${S.tasks ? go("!export", T("Exporter", "Export", "Exportieren", "Экспорт")) : ""}</div>
+      ${S.tasks ? "" : `<br><p>${T("Aucune tâche : crée-en une ou pars d'un modèle.", "No task yet: create one or start from a template.")}</p>`}
+      <h2>${T("Modèles", "Templates", "Vorlagen", "Шаблоны")}</h2><div class="cols">
+        ${tpl(W.light(), W.temp(), T("chaque semaine", "every week"))}${tpl(T("Navigateurs", "Browsers"), T("Cache des navigateurs", "Browser caches"), T("quand ils se ferment", "when they close"))}
+        ${tpl(W.dev(), "npm, pip, Cargo…", W.monthly())}${tpl(W.gamer(), T("Shaders et launchers", "Shaders and launchers"), W.monthly())}</div>
+      ${S.tasks ? `<h2>${T("Mes tâches", "My tasks", "Meine Aufgaben", "Мои задачи")}</h2><p class="mute">${T("Total libéré :", "Total freed:")} ${GB("18,2")}</p>${list(
+        task("a", W.light(), T("dimanche à 20:00 · prochain passage dans 3 jours", "Sunday at 20:00 · next run in 3 days"), `${T("dernier passage :", "last run:")} ${GB("1,4")}`, true),
+        task("b", W.chrome(), T("quand Chrome se ferme", "when Chrome closes"), T("dernier passage : sauté, Chrome encore ouvert", "last run: skipped, Chrome still open"), true),
+        task("c", W.dev(), W.monthly(), T("jamais lancée", "never run"), false),
+      )}<p class="mute">${T("Les tâches tournent quand Kleaner est ouvert ou près de l'horloge. « Démarrer avec Windows » est activé.", "Tasks run while Kleaner is open or near the clock. “Start with Windows” is on.")}</p>` : ""}`;
+  },
+  new() {
+    const names = [T("Quoi", "What", "Was", "Что"), T("Quand", "When", "Wann", "Когда"), T("Vérifier", "Review", "Prüfen", "Проверка")];
+    const when = (v, l, extra) => `<div class="field"><label><input type="radio" name="w" value="${v}" ${S.when === v ? "checked" : ""}> ${l}</label>${S.when === v ? extra : ""}</div>`;
+    const check = (l) => `<div class="field"><label><input type="checkbox" checked> ${l}</label></div>`;
+    const search = T("Chercher un nettoyage ou un programme", "Search a cleanup or a program");
+    const body = [
+      () => `<div class="row"><input type="search" class="grow" aria-label="${search}" placeholder="${search}"></div>${list(
+        tick(W.temp(), T("Rien ne change", "Nothing changes"), GB("7,4"), true),
+        tick(W.chrome(), T("Sauté si Chrome est ouvert", "Skipped if Chrome is open"), GB("2,2"), false),
+        tick(W.recycle(), T("Seulement ce qui a été supprimé il y a plus de 30 jours", "Only items deleted more than 30 days ago"), GB(3), true),
+        tick("OBS Studio", T("Seulement les fichiers de plus de 24 heures", "Only files older than 24 hours"), MB("0,4"), false, T("communautaire", "community")),
+      )}<p class="mute">${T("Les nettoyages lourds et ceux qui demandent ton avis restent manuels.", "Heavy cleanups and those that need your opinion stay manual.")}</p>`,
+      () => when("boot", T("Au démarrage de Windows", "When Windows starts", "Beim Start von Windows", "При запуске Windows"), `${T("après", "after")} <input type="number" value="5" min="0" aria-label="${T("Délai en minutes", "Delay in minutes")}"> min`)
+        + when("every", T("Régulièrement", "Regularly", "Regelmäßig", "Регулярно"), `${T("toutes les", "every")} <input type="number" min="1" value="6" aria-label="${T("Nombre", "Number")}"> <select aria-label="${T("Unité", "Unit")}"><option>${T("heures", "hours")}</option><option>${W.days()}</option></select>`)
+        + when("weekly", T("Jour et heure fixes", "Fixed day and time", "Fester Tag und feste Uhrzeit", "В заданный день и время"), `<select aria-label="${T("Jour", "Day")}"><option>${T("dimanche", "Sunday")}</option></select> <input type="time" value="20:00" aria-label="${T("Heure", "Time")}"> <span class="mute">${T("rattrapé si le PC était éteint", "caught up if the PC was off")}</span>`)
+        + when("close", T("Quand une appli se ferme", "When an app closes", "Wenn eine App geschlossen wird", "При закрытии приложения"), `<select aria-label="${T("Appli", "App")}"><option>Chrome</option></select> <span class="mute">${T("seulement les applis que Kleaner reconnaît", "only apps Kleaner recognises")}</span>`)
+        + `<button class="link" data-go="!adv" aria-expanded="${S.adv}">${S.adv ? "▾" : "▸"} ${T("Avancé", "Advanced", "Erweitert", "Дополнительно")}</button>`
+        + (S.adv ? `<div class="field">${T("Garder les fichiers de moins de", "Keep files newer than")} <input type="number" value="7" min="0" aria-label="${W.days()}"> ${W.days()}</div>
+          <div class="field">${T("Lancer seulement s'il y a au moins", "Only run if there is at least")} <input type="number" value="100" min="0" aria-label="${MB("")}"> ${T("Mo à libérer", "MB to free")}</div>
+          ${check(T("Pas sur batterie", "Not on battery"))}${check(T("Pas pendant un jeu en plein écran", "Not during a full-screen game"))}
+          <div class="field"><label>${T("Me prévenir", "Notify me")} <select><option>${T("si de la place a été libérée", "if something was freed")}</option><option>${T("toujours", "always")}</option><option>${T("en cas d'erreur", "only on error")}</option><option>${T("jamais", "never")}</option></select></label></div>` : ""),
+      () => `<div class="field"><label>${T("Nom", "Name", "Name", "Название")} <input value="${W.light()}"></label></div><p><b>${T("Dimanche à 20:00", "Sunday at 20:00")}</b>, ${T("rattrapé si le PC était éteint.", "caught up if the PC was off.")}</p>${list(
+        li(W.temp(), `24 180 ${W.files()}`, GB("7,4")),
+        li(W.recycle(), T("supprimé il y a plus de 30 jours", "deleted more than 30 days ago"), GB(3)),
+      )}${go("!test", T("Voir la liste exacte", "Preview the exact list", "Genaue Liste anzeigen", "Показать точный список"), "link")}
+        <div class="warn">${T("Suppression définitive, sans demander à chaque fois. Le Journal ne pourra plus restaurer ce qui est enlevé de la Corbeille.", "Permanent deletion, without asking each time. The Log can no longer restore what is removed from the Recycle Bin.")}</div>
+        ${check(T("Démarrer Kleaner avec Windows (sinon la tâche tourne seulement quand Kleaner est ouvert)", "Start Kleaner with Windows (otherwise the task only runs while Kleaner is open)"))}`,
+    ][S.step - 1]();
+    const back = S.step > 1 ? go(`new/${S.step - 1}`, T("Retour", "Back", "Zurück", "Назад")) : go("auto", W.cancel());
+    const next = S.step < 3 ? go(`new/${S.step + 1}`, T("Continuer", "Continue", "Weiter", "Продолжить"), "b main") : go("!on", T("Activer la tâche", "Turn on the task", "Aufgabe aktivieren", "Включить задачу"), "b main");
+    return `<h1>${W.task()}</h1><ol class="steps">${names.map((n, i) => `<li ${i + 1 === S.step ? 'aria-current="step"' : ""}>${i + 1}. ${n}</li>`).join("")}</ol>${body}<div class="foot">${back}${next}</div>`;
+  },
+  pc() {
+    const search = T("Chercher un programme", "Search a program");
+    return head() + [
+      () => `<input type="search" aria-label="${search}" placeholder="${search}">${list(
+        li("Big Game", T("lancé il y a 7 mois", "last run 7 months ago"), GB("38,4"), off(W.uninstall())),
+        li("OBS Studio", T("lancé hier", "last run yesterday"), MB(410), off(W.uninstall())),
+        li(`▸ ${T("Restes de programmes désinstallés", "Leftovers of uninstalled programs")}`, "", GB("8,7")),
+        li(`▸ ${T("Applis préinstallées", "Preinstalled apps")}`, ""),
+        li(`▸ ${T("Entrées fantômes", "Ghost entries")}`, ""),
+      )}`,
+      () => list(`<li>${sw("s1", true, "Discord")}<div class="grow">Discord<small>${T("ralentit le démarrage", "slows startup down")}</small></div></li>`, `<li>${sw("s2", false, "Steam")}<div class="grow">Steam</div></li>`),
+      () => list(li(T("Disque C:", "Drive C:"), T("bon état", "healthy")), li(T("Pare-feu", "Firewall"), T("activé", "on")), li(T("Redémarrage en attente", "Restart pending"), T("depuis 4 jours", "for 4 days"), "", off(W.open()))),
+      () => `<p>${T("Rien n'est cherché sans ton clic.", "Nothing is searched without your click.")}</p>${go("!none", T("Chercher les mises à jour", "Search for updates", "Nach Updates suchen", "Искать обновления"), "b main")}`,
+    ][S.tab.pc]();
+  },
+  log() {
+    const f = (to, on, l) => `<button class="b" data-go="${to}" aria-pressed="${on}">${l}</button>`;
+    const tag = (n) => ` <span class="tag">${T("Tâche :", "Task:")} ${n}</span>`;
+    return `<h1>${name("log")}</h1><div class="row">${f("log@all", !S.auto, T("Tout", "All", "Alle", "Все"))}${f("log@auto", S.auto, T("Automatique", "Automatic", "Automatisch", "Автоматически"))}</div><h2>${T("Dimanche 20 décembre", "Sunday 20 December")}</h2>${list(
+      li(name("cleanup") + tag(W.light()), `20:00 · 8 212 ${W.files()}`, GB("1,4")),
+      li(T("Sauté : Chrome encore ouvert", "Skipped: Chrome still open") + tag(W.chrome()), "18:42"),
+      S.auto ? "" : li(T("Mis à la Corbeille : 3 photos", "Moved to Recycle Bin: 3 photos"), "17:05", MB(24), off(T("Restaurer", "Restore", "Wiederherstellen", "Восстановить"))),
+    )}`;
+  },
+  settings() {
+    const boot = T("Démarrer avec Windows", "Start with Windows"), upd = T("Vérifier les mises à jour de Kleaner", "Check for Kleaner updates");
+    return `<h1>${name("settings")}</h1>${list(
+      li(T("Langue et thème", "Language and theme"), ""),
+      `<li>${sw("z1", true, boot)}<div class="grow">${boot}</div></li>`,
+      `<li>${sw("z2", false, upd)}<div class="grow">${upd}</div></li>`,
+      li(T("Ce qui a bougé", "What moved"), T("où sont passées les pages de la version 1", "where the version 1 pages went"), "", go("!moved", W.see())),
+      li(T("Visite guidée", "Guided tour"), "", "", off(W.see())),
+    )}<h2>${T("À propos", "About", "Über", "Инфо")}</h2><p>Kleaner 2.0.0 · MIT · GitHub · ${T("Signaler un bug", "Report a bug")}</p>`;
+  },
+};
+
+const OVER = {
+  search() {
+    const t = TABS();
+    const all = [
+      ...NAV().filter((n) => n && !t[n[0]]).map((n) => [n[1], n[0]]),
+      ...Object.keys(t).flatMap((k) => t[k].map((x, i) => [`${x} · ${name(k)}`, `${k}/${i}`])),
+      [W.task(), "new/1"], [W.scan(), "!scan"],
+    ];
+    const hit = all.filter(([n]) => n.toLowerCase().includes(S.q.trim().toLowerCase()));
+    const label = T("Chercher une page ou une action", "Search a page or an action");
+    return `<input id="q" type="search" style="width:100%" value="${S.q.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}" aria-label="${label}" placeholder="${label}">${list(...(hit.length ? hit.map(([n, to]) => `<li>${go(to, n, "link")}</li>`) : [`<li>${T("Rien trouvé.", "Nothing found.")}</li>`]))}`;
+  },
+  moved() {
+    const t = TABS(), m = (a, b, to) => li(a, `→ ${b}`, "", go(to, W.open()));
+    return `<h1>${T("Ce qui a bougé", "What moved")}</h1><p>${T("Rien n'a disparu : les pages sont rangées dans 5 espaces.", "Nothing is gone: pages are grouped in 5 sections.")}</p>${list(
+      m(T("Analyse", "Scan", "Analyse", "Анализ"), T("bouton de l'Accueil, résultats dans Fichiers", "button on Home, results in Files"), "home"),
+      m(t.files.slice(1).join(", "), name("files"), "files/1"),
+      m(t.cleanup.slice(1).join(", "), name("cleanup"), "cleanup/1"),
+      m(t.pc.join(", "), name("pc"), "pc/0"),
+      m(T("À propos", "About", "Über", "Инфо"), name("settings"), "settings"),
+    )}<p class="mute">${T("Ctrl+K cherche une page par son nom.", "Ctrl+K finds a page by its name.")}</p>${go("!close", T("Compris", "Got it"), "b main")}`;
+  },
+  export: () => `<h1>${T("Exporter les tâches", "Export tasks")}</h1>${list(tick(W.light(), "", "", true), tick(W.chrome(), "", "", true), tick(W.dev(), "", "", false))}<p class="mute">${T("Le fichier contient seulement les tâches : pas de réglages, pas de chemins.", "The file only contains tasks: no settings, no paths.")}</p><div class="row">${go("!close", T("Enregistrer le fichier", "Save the file", "Datei speichern", "Сохранить файл"), "b main")}${go("!close", W.cancel())}</div>`,
+  import() {
+    const taken = T("Nom déjà pris", "Name already used");
+    return `<h1>${T("Importer des tâches", "Import tasks")}</h1><p>my-tasks.kleaner.json</p><h2>${T("Ajoutée", "Added")}</h2>${list(li(W.gamer(), `${W.monthly()} · Shaders, Steam`))}
+      <h2>${taken}</h2><ul class="list"><li><div class="grow">${W.light()}</div><select aria-label="${taken}"><option>${T("Remplacer", "Replace")}</option><option>${T("Garder les deux", "Keep both")}</option><option>${T("Ne pas importer", "Skip")}</option></select></li></ul>
+      <h2>${T("Ignorés", "Ignored")}</h2>${list(li("windows-old", T("nettoyage lourd, interdit dans une tâche", "heavy cleanup, not allowed in a task")), li("super-clean", T("nettoyage inconnu", "unknown cleanup")))}
+      <div class="warn">${T("Les tâches importées arrivent désactivées. Tes tâches actuelles sont sauvegardées avant.", "Imported tasks arrive turned off. Your current tasks are backed up first.")}</div><div class="row">${go("!close", T("Importer 2 tâches", "Import 2 tasks", "2 Aufgaben importieren", "Импортировать 2 задачи"), "b main")}${go("!close", W.cancel())}</div>`;
+  },
+  test: () => `<h1>${T("Liste exacte (essai à blanc)", "Exact list (test run)")}</h1><p>${T("Voici ce qui serait supprimé. Rien n'a été supprimé.", "This is what would be deleted. Nothing was deleted.")}</p><pre>%TEMP%\\a81f.tmp       ${MB(12)}\n%TEMP%\\setup\\x.cab    ${MB(84)}\n…  24 180 ${W.files()}, ${GB("7,4")}</pre>${go("!close", T("Fermer", "Close", "Schließen", "Закрыть"))}`,
+};
+
+const SCREENS = () => {
+  const t = TABS(), adv = T("Avancé", "Advanced");
+  return [
+    ["home@before", `${name("home")} : ${T("avant l'analyse", "before the scan")}`], ["home@during", `${name("home")} : ${T("pendant", "during")}`], ["home@after", `${name("home")} : ${T("après", "after")}`],
+    ...["files", "cleanup", "pc"].flatMap((s) => t[s].map((x, i) => [`${s}/${i}`, `${name(s)} : ${x}`])),
+    ["auto@none", `${name("auto")} : ${T("aucune tâche", "no task")}`], ["auto@some", `${name("auto")} : ${T("modèles et tâches", "templates and tasks")}`],
+    ["new/1", `${W.task()} 1`], ["new/2@closed", `${W.task()} 2 : ${adv} ${T("fermé", "closed")}`], ["new/2@open", `${W.task()} 2 : ${adv} ${T("ouvert", "open")}`], ["new/3", `${W.task()} 3`],
+    ["log@auto", `${name("log")} : ${T("filtre Automatique", "Automatic filter")}`], ["log@all", `${name("log")} : ${T("tout", "all")}`], ["settings", name("settings")],
+    ["!search", T("Recherche Ctrl+K", "Ctrl+K search")], ["!moved", T("Ce qui a bougé", "What moved")], ["!export", T("Exporter", "Export")], ["!import", T("Importer", "Import")], ["!test", T("Essai à blanc", "Test run")],
+  ];
+};
+const LABELS = { screen: () => T("Écran", "Screen"), lang: () => T("Langue", "Language"), size: () => T("Fenêtre", "Window") };
+
+function current() {
+  if (S.over) return `!${S.over}`;
+  if (S.at === "home") return `home@${S.scan}`;
+  if (S.at === "auto") return `auto@${S.tasks ? "some" : "none"}`;
+  if (S.at === "log") return `log@${S.auto ? "auto" : "all"}`;
+  if (S.at === "new") return S.step === 2 ? `new/2@${S.adv ? "open" : "closed"}` : `new/${S.step}`;
+  return S.at in S.tab ? `${S.at}/${S.tab[S.at]}` : S.at;
+}
+
+function draw(keep) {
+  const [w, h] = S.size.split("x"), win = $("#win"), top = keep ? (win.querySelector("main")?.scrollTop ?? 0) : 0;
+  win.style.width = `${w}px`;
+  win.style.height = `${h}px`;
+  win.className = w < 1000 ? "win small" : "win";
+  $("#note").style.maxWidth = `${w}px`;
+  const here = S.at === "new" ? "auto" : S.at;
+  const nav = NAV().map((n) => n ? `<button data-go="${n[0]}" title="${n[1]}" aria-label="${n[1]}" ${n[0] === here ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n[0]]}"/></svg><span>${n[1]}</span></button>` : '<div class="sp"></div>').join("");
+  win.innerHTML = `<nav aria-label="Kleaner"><div class="logo">K<span>leaner</span></div>${nav}</nav><main ${S.over ? "inert" : ""}>${PAGES[S.at]()}</main>${S.over ? `<div class="veil"><div class="dlg" role="dialog" aria-modal="true">${OVER[S.over]()}</div></div>` : ""}`;
+  win.querySelector("main").scrollTop = top;
+  document.documentElement.lang = ["fr", "en", "de", "ru"][S.lang];
+  document.querySelectorAll("[data-l]").forEach((e) => (e.textContent = LABELS[e.dataset.l]()));
+  $("#pick").innerHTML = SCREENS().map(([v, l]) => `<option value="${v}" ${v === current() ? "selected" : ""}>${l}</option>`).join("");
+  $("#note").textContent = T("Les boutons mènent aux autres écrans, Ctrl+K ouvre la recherche. Données inventées, gris exprès : on valide la structure, pas les couleurs.", "Buttons lead to the other screens, Ctrl+K opens the search. Made-up data, grey on purpose: this checks the structure, not the colors.");
+  if (S.over === "search") {
+    const q = $("#q");
+    q.focus();
+    q.setSelectionRange(q.value.length, q.value.length);
+  }
+}
+
+let timer;
+// « page/onglet@état » change d'écran, « !action » agit ou ouvre une fenêtre.
+function act(to) {
+  const [path, state] = to.split("@");
+  if (path[0] === "!") {
+    const a = path.slice(1);
+    if (a === "none") return;
+    if (OVER[a]) { S.over = a; S.q = ""; return draw(true); }
+    if (a === "adv") { S.adv = !S.adv; return draw(true); }
+    S.over = null;
+    if (a === "close") return draw(true);
+    if (a === "on") { S.tasks = true; S.at = "auto"; }
+    if (a === "stop") { clearTimeout(timer); S.scan = "before"; }
+    if (a === "scan") {
+      clearTimeout(timer);
+      S.at = "home";
+      S.scan = "during";
+      timer = setTimeout(() => { S.scan = "after"; draw(true); }, 2500);
+    }
+    return draw();
+  }
+  S.over = null;
+  const [at, i] = path.split("/");
+  S.at = at;
+  if (at === "new") S.step = +i;
+  else if (i !== undefined) S.tab[at] = +i;
+  if (state) {
+    if (at === "home") { clearTimeout(timer); S.scan = state; }
+    if (at === "auto") S.tasks = state === "some";
+    if (at === "log") S.auto = state === "auto";
+    if (at === "new") S.adv = state === "open";
+  }
+  draw();
+}
+$("#win").addEventListener("click", (e) => {
+  const s = e.target.closest("[data-sw]"), b = e.target.closest("[data-go]");
+  if (s) {
+    S.on[s.dataset.sw] = s.getAttribute("aria-checked") !== "true";
+    s.setAttribute("aria-checked", S.on[s.dataset.sw]);
+  } else if (b) act(b.dataset.go);
+  else if (e.target.classList.contains("veil")) act("!close");
+});
+$("#win").addEventListener("change", (e) => { if (e.target.name === "w") { S.when = e.target.value; draw(true); } });
+$("#win").addEventListener("input", (e) => { if (e.target.id === "q") { S.q = e.target.value; draw(true); } });
+$("#pick").onchange = (e) => act(e.target.value);
+$("#lang").onchange = (e) => { S.lang = +e.target.value; draw(true); };
+$("#size").onchange = (e) => { S.size = e.target.value; draw(true); };
+addEventListener("keydown", (e) => {
+  if (e.ctrlKey && e.key.toLowerCase() === "k") { e.preventDefault(); act("!search"); }
+  else if (e.key === "Escape" && S.over) act("!close");
+  else if (e.key === "Enter" && e.target.id === "q") $("#win .dlg [data-go]")?.click();
+  else if (e.ctrlKey && /^[1-5]$/.test(e.key)) { e.preventDefault(); act(NAV()[e.key - 1][0]); }
+});
+draw();
+</script>
+</body>
+</html>
