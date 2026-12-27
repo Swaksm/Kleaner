@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { LANGS, setLang, useT, type Lang } from "../i18n/useT";
+import type { Lang } from "../i18n/useT";
 
 // Drapeaux en SVG : Windows n'affiche pas les drapeaux emoji (il écrit « FR »).
 const bands = (dir: "v" | "h", colors: string[], weights = colors.map(() => 1)) => {
@@ -42,52 +41,5 @@ export function Flag({ lang }: { lang: Lang }) {
     <svg className="flag" viewBox="0 0 30 20" width="21" height="14" aria-hidden>
       {FLAGS[lang]}
     </svg>
-  );
-}
-
-/** Bouton drapeau à côté de l'engrenage : liste des langues au clic. */
-export function LangMenu() {
-  const { t, lang } = useT();
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
-
-  return (
-    <div className="lang-menu" ref={box}>
-      <button className="nav-item nav-icon" aria-haspopup="menu" aria-expanded={open} aria-label={t("settings.language")} title={t("settings.language")} onClick={() => setOpen(!open)}>
-        <Flag lang={lang} />
-      </button>
-      {open && (
-        <div className="lang-list" role="menu">
-          {LANGS.map(([l, name]) => (
-            <button
-              key={l}
-              role="menuitemradio"
-              aria-checked={l === lang}
-              className="lang-option"
-              onClick={() => {
-                setLang(l);
-                setOpen(false);
-              }}
-            >
-              <Flag lang={l} />
-              {name}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }

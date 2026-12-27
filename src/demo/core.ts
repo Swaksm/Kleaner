@@ -1,6 +1,7 @@
 // Remplace @tauri-apps/api/core dans le mode « demo » : des réponses fictives, rien ne touche au disque.
 import { cleaners, demoJournal, drives, estimates, explain, health, leftovers, scanResult, startupView } from "./data";
 import { emit } from "./event";
+import { tasksCommand } from "./tasks";
 import { appUpdates, duplicates, picture, preview, programs, programSizes, systemInfo, windowsUpdates } from "./extras";
 
 export const convertFileSrc = (path: string) => path;
@@ -44,9 +45,15 @@ export function invoke<T>(cmd: string, args: Record<string, unknown> = {}): Prom
     case "set_monthly_reminder":
       return ok(undefined);
     case "onedrive_roots":
+    case "onedrive_files":
     case "find_shortcuts":
-    case "list_ghosts":
+    case "find_ghosts":
       return ok([]);
+    case "autostart_broken":
+      return ok(false);
+    case "set_autostart":
+    case "cancel_scan":
+      return ok(undefined);
     case "list_programs":
       return ok(programs());
     case "program_sizes":
@@ -94,7 +101,7 @@ export function invoke<T>(cmd: string, args: Record<string, unknown> = {}): Prom
       recovered = true;
       return ok("restored");
     case "read_journal":
-      return ok({ path: "C:\\Users\\alex\\AppData\\Local\\Kleaner\\journal.log", entries: demoJournal() });
+      return ok({ path: "C:\\Users\\alex\\AppData\\Local\\Kleaner\\journal.log", entries: demoJournal().filter((e) => !args.tasks || e.task) });
     case "plan_move": {
       const source = args.path as string;
       const rel = source.replace(/^C:\\Users\\[^\\]+\\/, "");
@@ -106,6 +113,7 @@ export function invoke<T>(cmd: string, args: Record<string, unknown> = {}): Prom
       });
     }
     default:
+      if (/task|import/.test(cmd)) return tasksCommand(cmd, args) as Promise<T>;
       return Promise.reject(new Error(`demo : ${cmd} n'est pas simulé`));
   }
 }

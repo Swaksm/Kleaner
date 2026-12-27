@@ -11,7 +11,7 @@ import { TrashConfirm } from "./TrashConfirm";
  * Restes de programmes désinstallés : dossiers d'AppData (et autres) qui n'appartiennent plus à rien.
  * Avec `program` : les restes déjà trouvés d'un programme que Kleaner vient de désinstaller, cochés d'avance.
  */
-export function Leftovers({ program }: { program?: { name: string; list: Leftover[] } }) {
+export function Leftovers({ program, reveal }: { program?: { name: string; list: Leftover[] }; reveal?: boolean }) {
   const { t, lang } = useT();
   const [list, setList] = useState<Leftover[] | null>(program?.list ?? null);
   const [running, setRunning] = useState(false);
@@ -74,7 +74,7 @@ export function Leftovers({ program }: { program?: { name: string; list: Leftove
   return (
     <Card
       title={program ? t("leftovers.forTitle").replace("{name}", program.name) : t("leftovers.title")}
-      fold={program ? undefined : { id: "leftovers", summary: running && !list ? t("fold.searching") : list && `${t("fold.found").replace("{n}", String(list.length))} · ${formatBytes(total(list), lang)}` }}
+      fold={program ? undefined : { id: "leftovers", reveal, summary: running && !list ? t("fold.searching") : list && `${t("fold.found").replace("{n}", String(list.length))} · ${formatBytes(total(list), lang)}` }}
     >
       <p>{program ? t("leftovers.forIntro").replace("{name}", program.name) : t("leftovers.intro")}</p>
       <div className="row">

@@ -21,6 +21,7 @@ const shots = [
   { name: "home", page: "home" },
   { name: "verdicts", page: "analyse", extra: "&autoscan=1&scroll=.search" },
   { name: "cleanup", page: "cleanup" },
+  { name: "automation", page: "auto" },
   { name: "startup", page: "startup" },
   { name: "health", page: "health" },
 ];

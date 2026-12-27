@@ -111,6 +111,19 @@ Avant de commencer : créer un point de restauration Windows (les nettoyages lou
 - [ ] **Notification** (disques fixes seulement) : si un disque a moins de 10 % libre au démarrage → notification « Disque presque plein » dans les 30 min ; noter le nom affiché (Kleaner ou Windows PowerShell).
 - [ ] **Décocher** dans Paramètres → la tâche disparaît du Planificateur. Journal : `autostart-on` / `autostart-off`.
 
+## 10 bis. Tâches automatiques (2.0.0)
+
+- [ ] **Créer** une tâche depuis « Léger » → l'étape « Vérifier » montre ce qui serait supprimé ; « Activer la tâche » → visible dans Mes tâches avec le prochain passage.
+- [ ] **Quand une appli se ferme** : tâche sur Chrome, fermer Chrome entièrement → passage dans la minute, noté au Journal.
+- [ ] **Appli encore ouverte** : « Lancer maintenant » avec Chrome ouvert → « sauté, Google Chrome encore ouvert », rien n'est fermé.
+- [ ] **Jour et heure fixes** : régler dans 2 minutes, fermer la fenêtre (icône près de l'horloge) → la tâche passe, notification.
+- [ ] **PC éteint à l'heure prévue** → rattrapage au prochain démarrage de Kleaner.
+- [ ] **Sur batterie** et **jeu en plein écran** → tâche repoussée, notée au Journal.
+- [ ] **Corbeille par date** : seuls les éléments supprimés il y a plus de N jours partent.
+- [ ] **Icône près de l'horloge** : prochaine tâche affichée, « Mettre en pause » et « Reprendre » marchent ; la fenêtre se rouvre.
+- [ ] **Exporter puis importer** sur un autre PC → tâches désactivées à l'arrivée.
+- [ ] **Exe portable déplacé** avec le démarrage auto actif → Paramètres propose « Réparer ».
+
 ## 11. Paramètres, À propos, désinstallation
 
 - [ ] **Version** (à partir de la rc15) : À propos affiche « 0.1.0-rc15 », pas « 0.1.0 ». La rc14 affiche encore « 0.1.0 » (corrigé après).

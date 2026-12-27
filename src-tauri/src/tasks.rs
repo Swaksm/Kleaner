@@ -949,7 +949,7 @@ pub fn run_now(app: &AppHandle, id: u32, stop: &dyn Fn() -> bool, on_step: &mut 
     execute(app, id, Trigger::Manual, stop, on_step)
 }
 
-/// Fil des tâches : toutes les 30 s, ou 5 s s'il faut guetter la fermeture d'une appli.
+/// Fil des tâches, toutes les 5 s : une tâche « à la fermeture » qui vient d'être créée guette tout de suite. Les processus ne sont lus que s'il y a une appli à guetter.
 pub fn start(app: AppHandle) {
     started();
     std::thread::spawn(move || {
@@ -991,7 +991,7 @@ pub fn start(app: AppHandle) {
                     let _ = execute(&app, s.id, trigger, &stop, &mut |_, _, _, _| {});
                 }
             }
-            std::thread::sleep(Duration::from_secs(if watched.is_empty() { 30 } else { 5 }));
+            std::thread::sleep(Duration::from_secs(5));
         }
     });
 }

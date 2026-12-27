@@ -10,12 +10,10 @@ type Step = { id: string; title: Key; targets?: string[] };
 const STEPS: Step[] = [
   { id: "welcome", title: "tour.welcomeTitle" },
   { id: "scan", title: "tour.scanTitle", targets: ["scan"] },
-  { id: "analyse", title: "nav.analyse", targets: ["nav-analyse"] },
+  { id: "files", title: "nav.files", targets: ["nav-files"] },
   { id: "cleanup", title: "nav.cleanup", targets: ["nav-cleanup"] },
-  { id: "media", title: "nav.media", targets: ["nav-media"] },
-  { id: "programs", title: "nav.programs", targets: ["nav-programs"] },
-  { id: "care", title: "tour.careTitle", targets: ["nav-startup", "nav-health", "nav-updates"] },
-  { id: "more", title: "nav.more", targets: ["nav-more"] },
+  { id: "auto", title: "nav.auto", targets: ["nav-auto"] },
+  { id: "pc", title: "nav.pc", targets: ["nav-pc"] },
   { id: "settings", title: "tour.settingsTitle", targets: ["footer"] },
   { id: "end", title: "tour.endTitle" },
 ];

@@ -1,7 +1,7 @@
 # Kleaner — notes pour les sessions Claude
 
 Nettoyeur Windows gratuit et open source (MIT), par swaks. Exe portable Tauri 2 (Rust) + React/TypeScript.
-Spécification : `SPEC.md` (révisions 1 à 6 en fin de fichier). README et `llms.txt` générés (ne pas les modifier à la main) : `node scripts/gen-readme.cjs .`
+Spécification : `SPEC.md` (révisions en fin de fichier). README et `llms.txt` générés (ne pas les modifier à la main) : `node scripts/gen-readme.cjs .`
 
 ## Règles non négociables
 
@@ -9,6 +9,7 @@ Spécification : `SPEC.md` (révisions 1 à 6 en fin de fichier). README et `llm
 - **Suppression définitive** seulement dans les dossiers de `src-tauri/cleaners.json` et `src-tauri/winapp2.json` (vérifié par `guard::check_delete`), ou les dossiers régénérables de projets trouvés par la dernière analyse (`delete_artifacts`).
 - **Fichiers personnels et restes de programmes** : Corbeille uniquement (`guard::check_trash`, restaurable depuis le Journal).
 - **Déplacer vers un autre disque** (`mover.rs`) : seulement un gros dossier de la dernière analyse, strictement dans Bureau, Documents, Téléchargements, Images, Musique ou Vidéos (`guard::check_move`), sans lien, fichier système, fichier en ligne seulement, programme installé ni projet de code (dedans ou autour : `.git`, `Cargo.toml`, `package.json`…). Original renommé (refus s'il est ouvert), copie relue et comparée (blake3), original retiré seulement après ; destination jamais écrasée. Annulable depuis le Journal (`move_back`, seulement un déplacement du journal).
+- **Tâches automatiques** (`tasks.rs`) : identifiants du catalogue seulement (jamais un chemin ni une commande), niveau `safe`, mode `delete`, sans `ask`, plus la Corbeille par date ; revérifié à l'enregistrement, à l'import et à chaque passage. Jamais activée sans l'essai à blanc, importée = désactivée, aucun programme fermé.
 - **Registre** : aucun nettoyage ni « réparation ». Seulement, sur demande et réversible : `StartupApproved` (démarrage) et la suppression d'une entrée fantôme de la liste des programmes, après sauvegarde `.reg` (SPEC, révision 8).
 - **Applis préinstallées** (`debloat.rs`) : liste fermée `KNOWN` seulement (test `NEVER` : Store, Edge, Photos, Calculatrice, Terminal, Bloc-notes, Paint, Caméra, identité Xbox, extensions, pilotes jamais proposés), compte courant seulement (`Remove-AppxPackage`, jamais les paquets provisionnés), rien de coché d'office, réinstallation par la page du Store.
 - **Liens et jonctions jamais suivis.** Fichiers verrouillés ignorés et comptés.
@@ -34,7 +35,8 @@ Spécification : `SPEC.md` (révisions 1 à 6 en fin de fichier). README et `llm
 - `onedrive.rs` : « Libérer de l'espace » (attributs +Unpinned -Pinned).
 - `system.rs` : infos machine, Windows Update (COM, lecture), winget (tableau lu), fin de support Windows.
 - `elevation.rs` : admin, relance UAC (`--relaunch`), privilège de sauvegarde, verrou d'instance unique (`.Dev` en debug).
-- `tray.rs` : en mode `--minimized` (démarrage auto), fenêtre cachée, icône près de l'horloge (Ouvrir / Quitter), notification si un disque fixe a moins de 10 % libre (une fois par 24 h) ; au plus une fois par mois, rappel des Go que libéreraient les nettoyages sûrs (≥ 1 Go, date dans `%LOCALAPPDATA%\Kleaner\reminder`). Textes dans la langue de Windows.
+- `tasks.rs` : tâches automatiques (`%LOCALAPPDATA%\Kleaner\tasks.json`) : déclencheurs (démarrage, intervalle, jour et heure, fermeture d'une appli), options, fil qui les lance, désactivation après 3 échecs, export et import. Événement `tasks-changed`. `CLEANING` (`lib.rs`) : un seul nettoyage à la fois.
+- `tray.rs` : fenêtre créée à la demande (`"create": false`) et détruite à la fermeture quand Kleaner reste près de l'horloge (démarrage auto ou tâche activée) ; icône avec prochaine tâche, pause, Ouvrir / Quitter ; notification si un disque fixe a moins de 10 % libre (une fois par 24 h) ; au plus une fois par mois, rappel des Go que libéreraient les nettoyages sûrs (≥ 1 Go, date dans `%LOCALAPPDATA%\Kleaner\reminder`). Textes dans la langue de Windows.
 - `autostart.rs` : démarrage avec Windows sur demande (tâche planifiée « Kleaner », à l'ouverture de session, `--minimized` ; admin seulement pour la version installée, l'exe portable démarre sans droits admin), journalisé ; changer le réglage demande l'admin. Version Store : `StartupTask` du paquet, sans admin.
 - `store.rs` : version Microsoft Store (même exe dans le paquet MSIX `packaging/msix`) : pas de mise à jour intégrée, relance admin par l'alias du paquet, lancement par la tâche de démarrage détecté.
 - `journal.rs` : journal JSON lignes.
@@ -46,7 +48,7 @@ Spécification : `SPEC.md` (révisions 1 à 6 en fin de fichier). README et `llm
 - `health.rs` : santé et sécurité en lecture seule ; `PAGES` = liste fermée des écrans Windows ouvrables.
 - `programs.rs` gère aussi les entrées fantômes (`ghosts`, `remove_ghost`, `restore_ghost`).
 
-`src/` : `App.tsx` (navigation : essentiel / « Plus d'outils » / À propos + engrenage), `pages/*`, `components/*`, `lib/api.ts` (seul point de contact avec Rust), `lib/scanStore.ts` (dernier résultat partagé), `lib/busy.ts` + `BusyOverlay` (fenêtre d'attente modale pendant les actions qui modifient le disque, appli figée ; progression `action-progress` et Arrêter pour `run_cleaners` : les nettoyages pas commencés sont sautés), `i18n/*.json` (8 langues : en, fr, es, de, it, pt, ru, zh). Textes du catalogue, des fiches et du bilan de santé (`catalog::Text`) : fr et en écrits à la main, les six autres dans `src-tauri/texts/<langue>.json` (clé = phrase anglaise exacte ; phrase absente ou modifiée → anglais), affichés via `tx`. Changer une phrase anglaise : mettre à jour ses traductions. Textes du code avec valeurs : gabarits `{nom}` + `Text::with` (un `format!` ne sera pas traduit).
+`src/` : `App.tsx` (5 espaces à onglets définis dans `lib/nav.ts`, Ctrl+1…5, Ctrl+K), `lib/useScan.ts` (analyse lancée de l'Accueil), `lib/tasks.ts` + `pages/Automation.tsx` + `TaskWizard`/`TaskFiles` (tâches), `pages/*`, `components/*`, `lib/api.ts` (seul point de contact avec Rust), `lib/scanStore.ts` (dernier résultat partagé), `lib/busy.ts` + `BusyOverlay` (fenêtre d'attente modale pendant les actions qui modifient le disque, appli figée ; progression `action-progress` et Arrêter pour `run_cleaners` : les nettoyages pas commencés sont sautés), `i18n/*.json` (8 langues : en, fr, es, de, it, pt, ru, zh). Textes du catalogue, des fiches et du bilan de santé (`catalog::Text`) : fr et en écrits à la main, les six autres dans `src-tauri/texts/<langue>.json` (clé = phrase anglaise exacte ; phrase absente ou modifiée → anglais), affichés via `tx`. Changer une phrase anglaise : mettre à jour ses traductions. Textes du code avec valeurs : gabarits `{nom}` + `Text::with` (un `format!` ne sera pas traduit).
 
 ## Commandes
 
@@ -61,7 +63,7 @@ npm run demo:build && npm run demo:shots   # captures du README (mode demo, faus
 npm run demo:build && npm run demo:gif     # GIF du README (docs/img/demo.gif, ffmpeg requis : FFMPEG=<chemin> sinon)
 ```
 
-Mode demo (`src/demo/`, `vite --mode demo`) : remplace Tauri par des données fictives (vraies règles de `knowledge.json` pour les verdicts). Jamais dans l'exe. Paramètres d'adresse : `page`, `lang`, `theme`, `autoscan`, `scroll`. Modifier l'interface ou les règles : relancer les captures.
+Mode demo (`src/demo/`, `vite --mode demo`) : remplace Tauri par des données fictives (vraies règles de `knowledge.json` pour les verdicts). Jamais dans l'exe. Paramètres d'adresse : `page`, `lang`, `theme`, `autoscan`, `scan=0`, `scroll`, `tour`, `moved`, `tasks=0`, `paused`. Modifier l'interface ou les règles : relancer les captures.
 
 Cargo n'est pas dans le PATH de PowerShell : préfixer `$env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"`.
 Mesures sur la vraie machine : tests `#[ignore]` (`scan::tests::bench`, `catalog::tests::estimate_real`, `knowledge::tests::real`, `duplicates::real`, `leftovers::tests::real`, `system::tests::real`) avec `--release -- --ignored --nocapture`.
@@ -92,7 +94,7 @@ Mesures sur la vraie machine : tests `#[ignore]` (`scan::tests::bench`, `catalog
 
 ## En cours
 
-- **2.0.0** (#7, #8) : wireframes validés le 25/12/2026 (`docs/wireframes/2.0.0.html`, référence des écrans). Ne pas commencer le code ni publier de rc avant le feu vert de swaks.
+- **2.0.0** (#7, #8) : codée sur la branche `v2` (feu vert de swaks le 26/12/2026), wireframes dans `docs/wireframes/2.0.0.html`. Ne pas fusionner dans `main`, taguer ni publier (rc comprise) sans son accord. Reste à essayer en vrai : `docs/tests-manuels.md`, partie « 10 bis ». `e2e/run.mjs` adapté à la nouvelle navigation, pas encore relancé.
 - **SignPath** : refusé pour l'instant (il faut plus d'étoiles et de visibilité) ; README sans mention de signature. À redemander plus tard. Une fois acceptée : projet `kleaner`, politique `release-signing`, configuration `portable-exe`, secret et variable dans GitHub (`docs/signing.md`).
 - **E2E en CI** : en lancement manuel. Sur les machines GitHub, WebView2 n'ouvre pas son port de débogage (« DevToolsActivePort file doesn't exist ») alors que l'exe démarre. En local, tout passe.
 - **Jamais testés en vrai** : nettoyages lourds (Windows.old, DISM, hibernation, points de restauration, CompactOS), création d'un point de restauration avant nettoyage lourd, retrait d'une appli préinstallée, recherche Windows Update, mise à jour d'une appli par winget, restauration et OneDrive dans l'exe.
@@ -102,7 +104,7 @@ Mesures sur la vraie machine : tests `#[ignore]` (`scan::tests::bench`, `catalog
 - **Feuille de route v0.3+ réalisée** (T18 à T22, `SPEC.md` révision 8) : démarrage, raccourcis cassés, santé et sécurité, entrées fantômes, Dropbox. Jamais testés dans l'exe : désactivation d'un élément de démarrage, suppression d'une entrée fantôme, durées de démarrage (admin). Pas de « nettoyage du registre » ni de « boosts ».
 - **Installateur et assistant** (issue #2) : setup NSIS, assistant au premier lancement (`Setup.tsx` : langue, thème, mises à jour, démarrage avec Windows). Jamais testés en vrai : installation/désinstallation, création de la tâche de démarrage, lancement réduit.
 - **Visite guidée** (`Tour.tsx`) : demandée à la fin de l'assistant (`localStorage.tour` = `pending`, puis `done` ; survit à une relance en admin), relançable depuis Paramètres ; voile + halo sur les éléments `data-tour="…"`, l'appli derrière est `inert`. Demo : `?tour`.
-- **Visuel** : effet Mica (Windows 11, fenêtre `transparent`, le CSS peint le fond ; classe `html.mica`), icônes de navigation (Lucide), raccourcis Ctrl+1…8 et F5. Jamais vus en vrai : Mica sous la barre latérale, icône près de l'horloge, notification de disque plein.
+- **Visuel** : effet Mica (Windows 11, fenêtre `transparent`, le CSS peint le fond ; classe `html.mica`), icônes de navigation (Lucide), raccourcis Ctrl+1…5, Ctrl+K et F5. Jamais vus en vrai : Mica sous la barre latérale, icône près de l'horloge, notification de disque plein.
 - **Départ** : `src-tauri/windows/hooks.nsh` ouvre `swaks.org/kleaner/?bye#feedback` après une vraie désinstallation (désinstalleur lancé depuis `%TEMP%`, jamais en silencieux ni pendant une réinstallation) ; « Retirer Kleaner » en portable ouvre la même page. Jamais testé en vrai.
 - Première version stable : v1.0.0 (`checkver` de Scoop actif). Dernière : v1.3.3 (Scoop à jour ; manifestes winget 1.3.3 générés, PR volontairement pas ouverte).
 - **winget** : Kleaner pas encore dans winget. PR de 1.0.0 (`microsoft/winget-pkgs#459660`, « New-Package », validation passée) en attente de relecture par Microsoft depuis le 22/10/2026 ; 1.1.0 (#460919), 1.2.0 (#466544), 1.3.0 (#481466), 1.3.1 (#484189) et 1.3.2 (#489993) attendent derrière. Soumission par l'API GitHub (branche `Swaks.Kleaner-<version>` sur le fork `Swaksm/winget-pkgs`, pas de clone) ; à chaque PR, swaks répond lui-même `@microsoft-github-policy-service agree` (CLA).

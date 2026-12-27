@@ -3,14 +3,15 @@ import { Card } from "../components/Card";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { StatusPill } from "../components/StatusPill";
 import { LANGS, setLang, useT, type Lang } from "../i18n/useT";
-import { isElevated, monthlyReminder, removeKleanerData, setMonthlyReminder } from "../lib/api";
+import { autostartBroken, isElevated, monthlyReminder, removeKleanerData, setMonthlyReminder } from "../lib/api";
 import { autostartEnabled, chooseAutostart } from "../lib/autostart";
 import { applyThemeChoice, savedThemeChoice, type ThemeChoice } from "../lib/theme";
 import { useIsStore } from "../lib/store";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { PRIVACY_PAGE, setUpdateCheck, updateCheckEnabled } from "../lib/update";
+import { About } from "./About";
 
-export function Settings({ onTour }: { onTour: () => void }) {
+export function Settings({ onTour, onMoved }: { onTour: () => void; onMoved: () => void }) {
   const { t, lang } = useT();
   const [theme, setTheme] = useState<ThemeChoice>(savedThemeChoice());
   const [confirm, setConfirm] = useState(false);
@@ -19,12 +20,15 @@ export function Settings({ onTour }: { onTour: () => void }) {
   const [autostart, setAutostartState] = useState<boolean | null>(null);
   const [elevated, setElevated] = useState(false);
   const [reminder, setReminder] = useState<boolean | null>(null);
+  // Kleaner portable déplacé : la tâche de démarrage lance un fichier qui n'existe plus.
+  const [broken, setBroken] = useState(false);
   const store = useIsStore();
 
   useEffect(() => {
     autostartEnabled().then(setAutostartState, () => setAutostartState(false));
     isElevated().then(setElevated, () => {});
     monthlyReminder().then(setReminder, () => {});
+    autostartBroken().then(setBroken, () => {});
   }, []);
 
   function changeReminder(on: boolean) {
@@ -36,7 +40,10 @@ export function Settings({ onTour }: { onTour: () => void }) {
 
   function changeAutostart(on: boolean) {
     chooseAutostart(on, elevated).then(
-      () => setAutostartState(on),
+      () => {
+        setAutostartState(on);
+        setBroken(false);
+      },
       (e) => setError(String(e)),
     );
   }
@@ -76,6 +83,9 @@ export function Settings({ onTour }: { onTour: () => void }) {
           <button className="btn" onClick={onTour}>
             {t("tour.replay")}
           </button>
+          <button className="btn" onClick={onMoved}>
+            {t("moved.title")}
+          </button>
         </div>
       </Card>
 
@@ -104,6 +114,14 @@ export function Settings({ onTour }: { onTour: () => void }) {
           <input type="checkbox" disabled={autostart === null} checked={!!autostart} onChange={(e) => changeAutostart(e.target.checked)} />
           {t(store ? "autostart.labelStore" : "autostart.label")}
         </label>
+        {broken && (
+          <div className="row">
+            <StatusPill status="warn">{t("autostart.broken")}</StatusPill>
+            <button className="btn" onClick={() => changeAutostart(true)}>
+              {t("autostart.repair")}
+            </button>
+          </div>
+        )}
         <p className="muted small">{t(store ? "autostart.noteStore" : "autostart.note")}</p>
         <label className="check">
           <input type="checkbox" disabled={reminder === null} checked={!!reminder} onChange={(e) => changeReminder(e.target.checked)} />
@@ -119,6 +137,9 @@ export function Settings({ onTour }: { onTour: () => void }) {
         </button>
         {error && <StatusPill status="danger">{error}</StatusPill>}
       </Card>
+
+      <h2 className="section-title">{t("nav.about")}</h2>
+      <About />
 
       <ConfirmDialog
         open={confirm}

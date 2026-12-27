@@ -110,7 +110,7 @@ const clickJs = (selector, text) => `(async () => {
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
       return r.result.value;
     };
-    await send("Page.navigate", { url: `http://127.0.0.1:${port}/?page=home&theme=dark&lang=en` });
+    await send("Page.navigate", { url: `http://127.0.0.1:${port}/?page=home&theme=dark&lang=en&scan=0` });
     await sleep(2000);
     await run(CURSOR);
 
@@ -131,23 +131,22 @@ const clickJs = (selector, text) => `(async () => {
     })();
 
     await sleep(1500);
-    await run(clickJs("button[data-tour=scan]")); // Accueil : analyser
-    await sleep(3000);
+    await run(clickJs("[data-tour=scan] button", "Scan my PC"));
+    await sleep(3500);
+    await run(clickJs(".sidebar button", "Files"));
+    await sleep(1500);
     await run(clickJs(".verdict-tag")); // premier verdict de la liste
     await sleep(3500);
     await run(clickJs("dialog[open] button", "Close")); // fermer la fiche
     await sleep(800);
-    await run(clickJs(".sidebar button", "Cleanup"));
-    await sleep(2000);
-    await run(clickJs(".cleanup-bar button", "Tick risk-free items"));
-    await sleep(1500);
+    await run(clickJs(".sidebar button", "Home"));
+    await sleep(1200);
+    await run(clickJs("[data-tour=scan] button", "Clean risk-free"));
+    await sleep(2500);
     await run(clickJs(".cleanup-bar button", "Clean selection"));
     await sleep(2000);
-    await run(clickJs("dialog[open] button", "Clean selection"));
-    // Les estimations se rechargent après le nettoyage : ramener la carte « libéré » à l'écran ensuite.
-    await sleep(1200);
-    await run(`document.querySelector(".done-card").scrollIntoView({ block: "center", behavior: "smooth" })`);
-    await sleep(3500);
+    await run(clickJs("dialog[open] button", "Clean")); // confirmer
+    await sleep(4000);
     recording = false;
     await recorder;
 

@@ -394,3 +394,15 @@ Kleaner devient un outil d'entretien du PC, avec les mêmes règles : il montre,
 - **Documents** : réglages d'outils de développement (`Visual Studio 20xx`, `SQL Server Management Studio`, `IISExpress`) quand l'outil n'est plus installé. Jamais `My Games` (sauvegardes de jeux), ni `Arduino` (croquis), ni les dossiers de projets.
 - **Programme absent** (Démarrage) : une entrée de démarrage, tâche planifiée ou service dont le programme n'existe plus porte « Programme absent » (chemin absolu, disque présent, introuvable : sinon rien). Elle ne fait plus rien ; on peut la désactiver, ou la retirer dans Windows (Services). Kleaner ne supprime jamais un service ni une tâche.
 - **Ce qui reste volontairement prudent** : un dossier dont le nom ressemble à celui d'un programme ou d'un éditeur installé est considéré comme utilisé (jamais proposé) ; Firefox et Thunderbird (profils, courriers) ne sont pas dans les produits ; seuls les restes de 10 Mo et plus, inchangés depuis 30 jours, sont proposés.
+
+## Révision 13 : 2.0.0, cinq espaces et tâches automatiques
+
+Référence des écrans : `docs/wireframes/2.0.0.html`. Tickets : #7 (navigation) et #8 (tâches).
+
+- **Navigation** (`src/lib/nav.ts`) : Accueil, Fichiers, Nettoyage, Automatisation, Mon PC ; les anciennes pages deviennent des onglets, le dernier onglet ouvert est retenu. Journal, Paramètres (avec À propos) et mode admin en bas de la barre. Ctrl+1…5, Ctrl+K (recherche d'une page ou d'une action), F5. Sous 1 000 px de large, la barre se réduit aux icônes. « Ce qui a bougé » s'affiche une fois après la mise à jour, jamais à une nouvelle installation.
+- **Accueil** : un seul bouton à la fois, analyser puis nettoyer sans risque. L'analyse se lance de l'Accueil ; ses résultats sont dans Fichiers.
+- **Tâches** (`tasks.rs`) : quoi (identifiants du catalogue, jamais un chemin ni une commande), quand (démarrage de Windows, toutes les N heures ou N jours, jour et heure fixes avec rattrapage, fermeture d'une appli connue du catalogue), options (âge minimal des fichiers, âge dans la Corbeille, place minimale à libérer, pas sur batterie, pas en plein écran, notification). Enregistrées dans `%LOCALAPPDATA%\Kleaner\tasks.json`.
+- **Ce qu'une tâche peut nettoyer** : niveau `safe`, mode `delete`, sans le champ `ask`, plus la Corbeille par date. Jamais un nettoyage lourd ni une commande Windows ; ceux qui demandent l'admin seulement avec la version installée. Vérifié à l'enregistrement, à l'import et à chaque passage.
+- **Exécution** : seulement tant que Kleaner tourne (ouvert ou près de l'horloge). Une appli ouverte n'est jamais fermée : nettoyage sauté et noté. Trois échecs de suite : tâche désactivée. Chaque passage est écrit au Journal avec le nom de la tâche.
+- **Rien d'activé sans accord** : toute tâche passe par l'essai à blanc (« Vérifier ») avant « Activer la tâche ». Les tâches importées arrivent désactivées, après sauvegarde des tâches en place.
+- **Près de l'horloge** (`tray.rs`) : la fenêtre est créée à la demande et détruite à la fermeture, pour ne pas garder WebView2 en mémoire.

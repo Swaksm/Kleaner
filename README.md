@@ -35,7 +35,7 @@ It frees up disk space without guesswork: Kleaner scans your drives, explains wh
 
 <p>
   <img src="docs/img/home.png" alt="Home: your drives and what you can free" width="49%"> <img src="docs/img/cleanup.png" alt="Cleanup: nothing ticked in advance" width="49%">
-  <img src="docs/img/startup.png" alt="Startup: what starts with Windows" width="49%"> <img src="docs/img/health.png" alt="Health & security: a read-only check-up" width="49%">
+  <img src="docs/img/automation.png" alt="Automation: your cleanup tasks and templates" width="49%"> <img src="docs/img/health.png" alt="Health & security: a read-only check-up" width="49%">
 </p>
 
 ## What it does
@@ -59,10 +59,10 @@ It frees up disk space without guesswork: Kleaner scans your drives, explains wh
 | **Open source** | Yes (MIT) | No | Yes (GPLv3) | No |
 | **Explains each large file: what it is, what breaks** | Yes | No | No | No |
 | **Registry cleaner** | No, on purpose | Yes | No general one (some recent-file lists) | No |
-| **Scheduled cleaning** | No | Paid version | Through Task Scheduler | Yes |
+| **Scheduled cleaning** | Yes, safe cleanups only | Paid version | Through Task Scheduler | Yes |
 | **Linux version** | No | No | Yes | No |
 
-Choose Kleaner to understand what takes up the space before deleting it. Choose Storage Sense for automatic cleaning with nothing to install, or BleachBit for Linux, file shredding or a command line. More detail: [a free, open-source alternative to CCleaner](https://swaks.org/guides/ccleaner-alternative.html).
+Choose Kleaner to understand what takes up the space before deleting it. Choose Storage Sense for basic automatic cleaning with nothing to install, or BleachBit for Linux, file shredding or a command line. More detail: [a free, open-source alternative to CCleaner](https://swaks.org/guides/ccleaner-alternative.html).
 
 ## Download
 
@@ -114,7 +114,7 @@ Files sent to the Recycle Bin can be restored from the Log until you empty it. D
 
 ### Does Kleaner run in the background or clean automatically?
 
-No, not by default, and it never cleans by itself. Starting with Windows is optional: an icon near the clock warns you when a drive is almost full.
+Only if you ask for it. You can create cleanup tasks (every week, at a fixed time, or when an app closes): each one shows what it would delete before you turn it on, and heavy cleanups are never allowed. Without a task, Kleaner cleans nothing by itself. Starting with Windows is optional: an icon near the clock runs your tasks and warns you when a drive is almost full.
 
 ### Does it work on Windows 7, 8, macOS or Linux?
 

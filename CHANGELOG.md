@@ -8,6 +8,30 @@ Versions follow [semantic versioning](https://semver.org/). Pre-releases (`-rc`)
 
 ### Added
 
+- **Automation**: cleanup tasks that run by themselves ([#8](https://github.com/Swaksm/Kleaner/issues/8)). Choose what to clean, then when: after Windows starts, every few hours or days, on a fixed day and time, or when an app closes. Each task shows exactly what it would delete before you turn it on. Four templates to start from (Light, Browsers, Developer, Gamer).
+- **Task options**: keep recent files, empty only old items of the Recycle Bin, do nothing on battery or during a full-screen game, only run if there is enough to free, choose when to be notified.
+- **Share your tasks**: export them to a small file and import them on another PC. Imported tasks arrive turned off, and the file can only name cleanups Kleaner already knows: never a path or a command.
+- **Ctrl+K** finds any page or action by its name.
+- The icon near the clock shows the next task, and can pause all tasks.
+- The Log can show only what tasks did.
+
+### Changed
+
+- **Simpler navigation**: 5 sections (Home, Files, Cleanup, Automation, My PC) with tabs, instead of a long list of pages ([#7](https://github.com/Swaksm/Kleaner/issues/7)). A window shown once after the update says where each page went.
+- **Home**: one button to scan, then one button to clean what is risk-free.
+- After a cleanup, the result has its own screen.
+- About is now inside Settings, and admin mode is always visible at the bottom of the sidebar.
+- In a small window, the sidebar shrinks to icons.
+- Kleaner near the clock no longer keeps a hidden window in memory.
+
+### Safety
+
+- Tasks can only run risk-free cleanups. Heavy cleanups, those that need your opinion and Windows commands stay manual.
+- A task never closes a program: if one is open, its cleanup is skipped and written in the Log.
+- A task that fails 3 times in a row turns itself off.
+
+### Added to the catalog
+
 - **Community catalog**: 1,291 cleanups instead of 1,165, from the latest Winapp2 (version 261121): logs and crash reports of Unreal Engine games, usage metrics of many browsers, OBS Studio, NVIDIA App and others. Nothing is ticked for you, as before.
 - **Community catalog**: search a program by name; the list is sorted by program.
 - Kleaner now asks to close well-known programs of the community catalog before cleaning them.

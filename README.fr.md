@@ -35,7 +35,7 @@ Il libère de l'espace disque sans deviner : Kleaner analyse tes disques, expliq
 
 <p>
   <img src="docs/img/home.png" alt="Accueil : tes disques et ce que tu peux libérer" width="49%"> <img src="docs/img/cleanup.png" alt="Nettoyage : rien n'est coché d'avance" width="49%">
-  <img src="docs/img/startup.png" alt="Démarrage : ce qui se lance avec Windows" width="49%"> <img src="docs/img/health.png" alt="Santé et sécurité : un bilan en lecture seule" width="49%">
+  <img src="docs/img/automation.png" alt="Automatisation : tes tâches de nettoyage et des modèles" width="49%"> <img src="docs/img/health.png" alt="Santé et sécurité : un bilan en lecture seule" width="49%">
 </p>
 
 ## Ce que fait Kleaner
@@ -59,7 +59,7 @@ Il libère de l'espace disque sans deviner : Kleaner analyse tes disques, expliq
 | **Open source** | Oui (MIT) | Non | Oui (GPLv3) | Non |
 | **Explique chaque gros fichier : ce que c'est, ce qui casse** | Oui | Non | Non | Non |
 | **Nettoyeur de registre** | Non, exprès | Oui | Pas de nettoyage général (certaines listes de fichiers récents) | Non |
-| **Nettoyage programmé** | Non | Version payante | Par le Planificateur de tâches | Oui |
+| **Nettoyage programmé** | Oui, nettoyages sûrs seulement | Version payante | Par le Planificateur de tâches | Oui |
 | **Version Linux** | Non | Non | Oui | Non |
 
 Choisis Kleaner pour comprendre ce qui prend la place avant de supprimer. Choisis l'Assistant de stockage pour un nettoyage automatique sans rien installer, ou BleachBit pour Linux, l'effacement sécurisé ou la ligne de commande. Plus de détails : [une alternative gratuite et open source à CCleaner](https://swaks.org/fr/guides/ccleaner-alternative.html).
@@ -114,7 +114,7 @@ Les fichiers envoyés à la Corbeille se restaurent depuis le Journal tant que t
 
 ### Kleaner tourne-t-il en arrière-plan ou nettoie-t-il tout seul ?
 
-Non, pas par défaut, et il ne nettoie jamais tout seul. Le démarrage avec Windows est facultatif : une icône près de l'horloge prévient quand un disque est presque plein.
+Seulement si tu le demandes. Tu peux créer des tâches de nettoyage (chaque semaine, à heure fixe, ou quand une appli se ferme) : chacune montre ce qu'elle supprimerait avant que tu l'actives, et les nettoyages lourds y sont interdits. Sans tâche, Kleaner ne nettoie rien tout seul. Le démarrage avec Windows est facultatif : une icône près de l'horloge lance tes tâches et prévient quand un disque est presque plein.
 
 ### Marche-t-il sous Windows 7, 8, macOS ou Linux ?
 

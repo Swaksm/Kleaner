@@ -20,6 +20,8 @@ const KNOWN: [RegExp, Key][] = [
   [/not enough free space/, "error.noSpace"],
   [/^Refused: .* already exists$/, "error.exists"],
   [/^Cancelled$/, "error.cancelled"],
+  [/^Not a Kleaner tasks file/, "error.notTasks"],
+  [/^This file was made by a newer version/, "error.tasksNewer"],
   [/^The two folders differ, nothing was changed/, "error.foldersDiffer"],
 ];
 

@@ -243,7 +243,7 @@ const SIZES: Record<string, number> = {
 /** Journal fictif : quelques actions sur deux jours, la plus récente en premier. */
 export function demoJournal() {
   const now = Math.floor(Date.now() / 1000);
-  const e = (ago: number, action: string, more: Partial<{ paths: string[]; files: number; bytes: number; skipped: number; error: string | null; output: string | null }> = {}) => ({
+  const e = (ago: number, action: string, more: Partial<{ paths: string[]; files: number; bytes: number; skipped: number; error: string | null; output: string | null; task: string }> = {}) => ({
     ts: now - ago,
     action,
     paths: [],
@@ -252,6 +252,7 @@ export function demoJournal() {
     skipped: 0,
     error: null,
     output: null,
+    task: undefined,
     ...more,
   });
   return [
@@ -259,6 +260,8 @@ export function demoJournal() {
     e(640, "clean:browser-chrome", { paths: [`${LOCAL}\\Google\\Chrome\\User Data\\Default\\Cache`], files: 6_480, bytes: SIZES["browser-chrome"] }),
     e(900, "trash", { paths: [`${HOME}\\Downloads\\setup-old.exe`, `${HOME}\\Videos\\capture-2024.mp4`], files: 2, bytes: 1_380_000_000 }),
     e(1500, "startup-disable", { paths: ["Opera GX Browser Assistant"] }),
+    e(3_000, "task-skip", { task: "Chrome", output: "close:chrome.exe" }),
+    e(86_000, "clean:user-temp", { task: "Light", files: 8_212, bytes: 1_400_000_000 }),
     e(90_000, "move", { paths: [`${HOME}\\Videos\\Rushs`, "D:\\Kleaner moved\\Videos\\Rushs"], files: 412, bytes: 38_600_000_000 }),
     e(90_400, "remove-app", { paths: ["Microsoft.BingNews_4.0_x64__8wekyb3d8bbwe"], error: "Access denied (0x80070005)" }),
   ];

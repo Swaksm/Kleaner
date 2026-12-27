@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useT } from "../i18n/useT";
-import { previewCleaners, revealInExplorer, type Cleaner, type PreviewView } from "../lib/api";
+import { previewCleaners, previewTask, revealInExplorer, type Cleaner, type PreviewView, type Task } from "../lib/api";
 import { formatBytes } from "../lib/format";
 import { outside } from "./MediaViewer";
 import { StatusPill } from "./StatusPill";
 
-/** Simulation : la liste exacte des fichiers qui seraient supprimés. Rien n'est supprimé. */
-export function CleanupPreview({ cleaners, onClose }: { cleaners: Cleaner[]; onClose: () => void }) {
+/** Simulation : la liste exacte des fichiers qui seraient supprimés. Rien n'est supprimé. `task` : avec les options de cette tâche. */
+export function CleanupPreview({ cleaners, task, onClose }: { cleaners: Cleaner[]; task?: Task; onClose: () => void }) {
   const { t, lang, tx } = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const [view, setView] = useState<PreviewView | null>(null);
@@ -15,7 +15,7 @@ export function CleanupPreview({ cleaners, onClose }: { cleaners: Cleaner[]; onC
 
   useEffect(() => {
     ref.current?.showModal();
-    previewCleaners(cleaners.map((c) => c.id)).then(setView, (e) => setError(String(e)));
+    (task ? previewTask(task) : previewCleaners(cleaners.map((c) => c.id))).then(setView, (e) => setError(String(e)));
   }, []);
 
   return (

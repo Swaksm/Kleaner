@@ -22,7 +22,7 @@ function formatInstallDate(d: string, lang: string): string {
   return new Date(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8)).toLocaleDateString(lang);
 }
 
-export function Programs() {
+export function Programs({ revealLeftovers = false }: { revealLeftovers?: boolean }) {
   const { t, lang } = useT();
   const [programs, setPrograms] = useState<Program[] | null>(null);
   const [query, setQuery] = useState("");
@@ -182,7 +182,7 @@ export function Programs() {
         <Leftovers key={r.id} program={r} />
       ))}
       {/* Avant la longue liste : sinon on ne la voit pas. */}
-      <Leftovers />
+      <Leftovers reveal={revealLeftovers} />
       <Ghosts onChange={load} />
       <Preinstalled />
 

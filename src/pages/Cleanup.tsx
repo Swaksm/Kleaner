@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { AdminBanner } from "../components/AdminBanner";
+import { useEffect, useState } from "react";
+import type { Go } from "../App";
 import { Card } from "../components/Card";
 import { CleanerCard } from "../components/CleanerCard";
 import { CleanupPreview } from "../components/CleanupPreview";
 import { ConfirmDialog } from "../components/ConfirmDialog";
-import { Donut } from "../components/Donut";
 import { SizeBar } from "../components/SizeBar";
 import { Skeleton } from "../components/Skeleton";
 import { StatusPill } from "../components/StatusPill";
@@ -25,11 +24,9 @@ import { formatBytes } from "../lib/format";
 import { forgetRecoverable } from "../lib/useRecoverable";
 
 const GROUPS = ["windows", "browsers", "apps", "dev", "community", "system"] as const;
-// Ordre fixe = ordre des couleurs du graphique.
-const CHART_GROUPS = ["windows", "browsers", "apps", "dev", "system", "heavy"] as const;
 
 /** `quick` : venu du bouton « Nettoyer sans risque » de l'Accueil, coche les éléments sans risque ; l'utilisateur les voit et clique lui-même sur « Nettoyer la sélection ». */
-export function Cleanup({ quick = false, onQuickDone }: { quick?: boolean; onQuickDone?: () => void }) {
+export function Cleanup({ quick, onQuickDone, go, onAutomate }: { quick: boolean; onQuickDone: () => void; go: Go; onAutomate: (ids: string[]) => void }) {
   const { t, lang, tx } = useT();
   const [view, setView] = useState<CleanersView | null>(null);
   const [estimates, setEstimates] = useState<Map<string, CleanReport> | null>(null);
@@ -45,13 +42,13 @@ export function Cleanup({ quick = false, onQuickDone }: { quick?: boolean; onQui
   // Point impossible : on demande avant de lancer le nettoyage lourd.
   const [noRestore, setNoRestore] = useState<{ id: string; detail: string } | null>(null);
   const [running, setRunning] = useState(false);
-  const [results, setResults] = useState<CleanReport[] | null>(null);
+  // `asked` : nettoyages demandés ; il en manque dans `list` si l'utilisateur a cliqué sur Arrêter.
+  const [results, setResults] = useState<{ asked: number; list: CleanReport[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showEmpty, setShowEmpty] = useState(false);
   const [program, setProgram] = useState("");
-  // Espace libre des disques avant / après le dernier nettoyage (carte de fin).
+  // Espace libre des disques avant / après le dernier nettoyage (écran de fin).
   const [drives, setDrives] = useState<{ before: DriveInfo[]; after: DriveInfo[] } | null>(null);
-  const doneRef = useRef<HTMLDivElement>(null);
 
   /// Sans risque et utile : niveau safe, quelque chose à gagner, rien qui bloque.
   const selectable = (c: Cleaner, map: Map<string, CleanReport>) => {
@@ -90,7 +87,7 @@ export function Cleanup({ quick = false, onQuickDone }: { quick?: boolean; onQui
     if (!quick || !view || !estimates) return;
     const ids = view.cleaners.filter((c) => selectable(c, estimates)).map((c) => c.id);
     setSelected(new Set(ids));
-    onQuickDone?.();
+    onQuickDone();
   }, [quick, view, estimates]);
 
   function lockReason(c: Cleaner): string | undefined {
@@ -116,14 +113,14 @@ export function Cleanup({ quick = false, onQuickDone }: { quick?: boolean; onQui
     try {
       const fixed = () => listDrives().then((d) => d.filter((x) => x.kind === "fixed"), () => [] as DriveInfo[]);
       const before = await fixed();
-      setResults(await runCleaners(ids, (id) => {
+      const list = await runCleaners(ids, (id) => {
         const c = view?.cleaners.find((x) => x.id === id);
         return c ? tx(c.label) : id;
-      }));
+      });
+      setResults({ asked: ids.length, list });
       forgetRecoverable();
       setDrives({ before, after: await fixed() });
       setSelected(new Set());
-      requestAnimationFrame(() => doneRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
       await load();
     } catch (e) {
       setError(String(e));
@@ -150,13 +147,16 @@ export function Cleanup({ quick = false, onQuickDone }: { quick?: boolean; onQui
   const byId = new Map(view.cleaners.map((c) => [c.id, c]));
   const chosen = [...selected].map((id) => byId.get(id)!).filter(Boolean);
   const chosenBytes = chosen.reduce((s, c) => s + (estimates?.get(c.id)?.bytes ?? 0), 0);
-  const freed = results?.reduce((s, r) => s + r.bytes, 0) ?? 0;
-  const recoverable = view.cleaners.filter((c) => c.group !== "community").reduce((s, c) => s + (estimates?.get(c.id)?.bytes ?? 0), 0);
+  const safe = estimates ? view.cleaners.filter((c) => selectable(c, estimates)) : [];
+  const safeBytes = safe.reduce((s, c) => s + (estimates?.get(c.id)?.bytes ?? 0), 0);
 
-  return (
-    <>
-      {results && (
-        <div className="card done-card" role="status" ref={doneRef}>
+  if (results) {
+    const freed = results.list.reduce((s, r) => s + r.bytes, 0);
+    const skipped = results.list.reduce((s, r) => s + r.skipped, 0);
+    const missed = results.asked - results.list.length;
+    return (
+      <>
+        <div className="card done-card" role="status">
           <div className="done-head">
             <svg className="done-check" viewBox="0 0 24 24" width="40" height="40" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z" />
@@ -180,70 +180,36 @@ export function Cleanup({ quick = false, onQuickDone }: { quick?: boolean; onQui
               />
             ))}
         </div>
-      )}
-
-      <Card>
-        <p>{t("cleanup.intro")}</p>
-        <AdminBanner elevated={view.elevated} />
         {error && <StatusPill status="danger">{error}</StatusPill>}
-      </Card>
-
-      {/* Reste en haut pendant le défilement : on coche plus bas, on nettoie sans remonter. */}
-      <div className="cleanup-bar">
-        <span className="cleanup-sum">
-          {chosen.length === 0 ? (
-            <span className="muted">{t("cleanup.nothing")}</span>
-          ) : (
-            <>
-              <strong>{chosen.length}</strong> {t("cleanup.ticked")} · <span className="num">{formatBytes(chosenBytes, lang)}</span>
-            </>
-          )}
-        </span>
-        <div className="row">
-          <button className={chosen.length === 0 ? "btn btn-primary" : "btn"} disabled={running || !estimates} onClick={selectSafe}>
-            {t("cleanup.selectSafe")}
-          </button>
-          <button className="btn" disabled={chosen.length === 0 || running} onClick={() => setPreview(true)}>
-            {t("preview.button")}
-          </button>
-          <button className={chosen.length > 0 ? "btn btn-primary" : "btn"} disabled={chosen.length === 0 || running} onClick={() => setConfirm(true)}>
-            {running ? t("cleanup.running") : chosen.length > 0 ? `${t("cleanup.run")} · ${formatBytes(chosenBytes, lang)}` : t("cleanup.run")}
-          </button>
-        </div>
-        <div className="row cleanup-more">
-          <button className="link" disabled={running || chosen.length === 0} onClick={() => setSelected(new Set())}>
-            {t("cleanup.selectNone")}
-          </button>
-          <button className="link" disabled={running || !estimates} onClick={load}>
-            {estimates ? t("cleanup.refresh") : t("cleanup.estimating")}
-          </button>
-          {!estimates && <span className="spinner" role="status" aria-label={t("cleanup.estimating")} />}
-        </div>
-      </div>
-
-      {estimates && (
-        <Card title={t("cleanup.chart")}>
-          <Donut
-            centerLabel={t("cleanup.recoverable")}
-            centerValue={formatBytes(recoverable, lang)}
-            slices={CHART_GROUPS.map((g, i) => {
-              const bytes = view.cleaners
-                .filter((c) => c.group === g)
-                .reduce((s, c) => s + (estimates.get(c.id)?.bytes ?? 0), 0);
-              return { key: g, label: t(`group.${g}` as Key), value: bytes, display: formatBytes(bytes, lang), slot: i + 1 };
-            }).sort((a, b) => b.value - a.value)}
-          />
-          {!view.elevated && <p className="muted">{t("cleanup.chartAdminHint")}</p>}
-        </Card>
-      )}
-
-      {results && (
         <Card title={t("cleanup.results")}>
-          <p>
-            <span className="num big">{formatBytes(freed, lang)}</span> {t("cleanup.freed")}
-          </p>
+          <ul className="recs">
+            {missed > 0 && (
+              <li>
+                <div>
+                  <strong>{t("cleanup.stopped")}</strong>
+                  <p className="muted small">{t("cleanup.stoppedDetail").replace("{n}", String(missed))}</p>
+                </div>
+              </li>
+            )}
+            {skipped > 0 && (
+              <li>
+                <div>
+                  <strong>
+                    {t("cleanup.skipped").replace("{n}", skipped.toLocaleString(lang))}
+                  </strong>
+                  <p className="muted small">{t("cleanup.skippedWhy")}</p>
+                </div>
+              </li>
+            )}
+            <li>
+              <strong>{t("cleanup.logged")}</strong>
+              <button className="btn" aria-label={`${t("home.see")} : ${t("nav.journal")}`} onClick={() => go("journal")}>
+                {t("home.see")}
+              </button>
+            </li>
+          </ul>
           <ul className="items">
-            {results.map((r) => (
+            {results.list.map((r) => (
               <li key={r.id}>
                 <span>{byId.has(r.id) ? tx(byId.get(r.id)!.label) : r.id}</span>
                 <span className="num">{formatBytes(r.bytes, lang)}</span>
@@ -261,7 +227,6 @@ export function Cleanup({ quick = false, onQuickDone }: { quick?: boolean; onQui
               </li>
             ))}
           </ul>
-          {results.some((r) => r.skipped > 0) && <p className="muted">{t("cleanup.skippedWhy")}</p>}
           {restore && restore.status !== "failed" && (
             <StatusPill status="ok">
               {restore.status === "created"
@@ -270,14 +235,78 @@ export function Cleanup({ quick = false, onQuickDone }: { quick?: boolean; onQui
             </StatusPill>
           )}
         </Card>
-      )}
+        <button
+          className="btn btn-primary"
+          onClick={() => {
+            setResults(null);
+            setRestore(null);
+          }}
+        >
+          {t("cleanup.back")}
+        </button>
+      </>
+    );
+  }
 
-      {estimates && (
-        <label className="check">
-          <input type="checkbox" checked={showEmpty} onChange={(e) => setShowEmpty(e.target.checked)} />
-          {t("cleanup.showEmpty")}
-        </label>
-      )}
+  return (
+    <>
+      {error && <StatusPill status="danger">{error}</StatusPill>}
+
+      {/* Reste en haut pendant le défilement : on coche plus bas, on nettoie sans remonter. */}
+      <div className="cleanup-bar">
+        <span className="cleanup-sum">
+          {chosen.length > 0 ? (
+            <>
+              <strong>{chosen.length}</strong> {t("cleanup.ticked")} · <span className="num">{formatBytes(chosenBytes, lang)}</span>
+            </>
+          ) : !estimates ? (
+            <span className="loading" role="status">
+              <span className="spinner" aria-hidden /> {t("cleanup.estimating")}
+            </span>
+          ) : (
+            <span className="muted">{t(safe.length > 0 ? "cleanup.nothing" : "cleanup.nothingLeft")}</span>
+          )}
+        </span>
+        <div className="row">
+          {chosen.length > 0 ? (
+            <>
+              <button className="link" disabled={running} onClick={() => setSelected(new Set())}>
+                {t("cleanup.selectNone")}
+              </button>
+              <button className="link" disabled={running} onClick={() => setPreview(true)}>
+                {t("preview.button")}
+              </button>
+              <button className="btn btn-primary" disabled={running} onClick={() => setConfirm(true)}>
+                {t("cleanup.run")}
+              </button>
+            </>
+          ) : (
+            safe.length > 0 && (
+              <button className="btn btn-primary" disabled={running} onClick={selectSafe}>
+                {t("cleanup.selectSafe")} · {formatBytes(safeBytes, lang)}
+              </button>
+            )
+          )}
+        </div>
+      </div>
+
+      <p className="muted">{t("cleanup.intro")}</p>
+      {!view.elevated && <p className="muted">{t("cleanup.chartAdminHint")}</p>}
+
+      <div className="row">
+        <button className="link" disabled={running || !estimates} onClick={() => onAutomate((chosen.length > 0 ? chosen : safe).map((c) => c.id))}>
+          {t("cleanup.automate")}
+        </button>
+        <button className="link" disabled={running || !estimates} onClick={load}>
+          {t("cleanup.refresh")}
+        </button>
+        {estimates && (
+          <label className="check">
+            <input type="checkbox" checked={showEmpty} onChange={(e) => setShowEmpty(e.target.checked)} />
+            {t("cleanup.showEmpty")}
+          </label>
+        )}
+      </div>
 
       {GROUPS.map((g) => {
         const all = view.cleaners.filter((c) => c.group === g && c.level === "safe");
@@ -341,7 +370,7 @@ export function Cleanup({ quick = false, onQuickDone }: { quick?: boolean; onQui
       <ConfirmDialog
         open={confirm}
         title={t("cleanup.confirmTitle")}
-        confirmLabel={t("cleanup.run")}
+        confirmLabel={t("cleanup.confirm")}
         cancelLabel={t("common.cancel")}
         danger
         onConfirm={() => run(chosen.map((c) => c.id))}

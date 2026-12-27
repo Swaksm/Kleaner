@@ -24,6 +24,8 @@ export type JournalEntry = {
   skipped: number;
   error: string | null;
   output: string | null;
+  /** Nom de la tâche automatique qui a fait l'action. */
+  task?: string;
 };
 
 export type JournalView = { path: string; entries: JournalEntry[] };
@@ -51,7 +53,7 @@ export type ScanResult = {
 };
 export type ActionReport = { files: number; bytes: number; failed?: string[] };
 
-export const readJournal = (limit = 200) => call<JournalView>("read_journal", { limit });
+export const readJournal = (tasks = false, limit = 200) => call<JournalView>("read_journal", { limit, tasks });
 export const removeKleanerData = () => call<void>("remove_kleaner_data");
 export const revealInExplorer = (path: string) => revealItemInDir(path);
 
@@ -284,3 +286,43 @@ export type Ghost = { id: string; name: string; version: string; publisher: stri
 export const findGhosts = () => call<Ghost[]>("find_ghosts");
 export const removeGhosts = (ids: string[]) => busy<number>("remove_ghosts", { ids });
 export const restoreGhost = (file: string) => call<void>("restore_ghost", { file });
+
+export type TaskWhen =
+  | { type: "startup"; delayMinutes: number }
+  | { type: "every"; every: number; unit: "hours" | "days" }
+  | { type: "weekly"; day: "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday"; time: string; catchUp: boolean }
+  | { type: "close"; apps: string[] };
+export type Task = {
+  name: string;
+  clean: string[];
+  when: TaskWhen;
+  options: {
+    minAgeDays: number;
+    recycleBinMinAgeDays: number;
+    minFreeMb: number;
+    skipOnBattery: boolean;
+    skipDuringGame: boolean;
+    notify: "always" | "if-freed" | "on-error" | "never";
+  };
+};
+export type TaskLast = { ts: number; files: number; bytes: number; result: "ok" | "skipped" | "error"; detail: string | null };
+export type Refused = { id: string; why: "unknown" | "heavy" | "ask" | "manual" | "admin" };
+export type TaskView = { id: number; enabled: boolean; task: Task; nextRun: number | null; last: TaskLast | null; totalBytes: number; refused: Refused[] };
+export type TasksView = { paused: boolean; tasks: TaskView[] };
+export const listTasks = () => call<TasksView>("list_tasks");
+export const onTasksChanged = (fn: () => void) => listen("tasks-changed", fn);
+export const taskChoices = () => call<{ allowed: string[]; apps: string[] }>("task_choices");
+export const saveTask = (id: number | undefined, task: Task, enabled: boolean) => call<number>("save_task", { id, task, enabled });
+export const enableTask = (id: number, on: boolean) => call<void>("enable_task", { id, on });
+export const deleteTask = (id: number) => call<void>("delete_task", { id });
+export const pauseTasks = (on: boolean) => call<void>("pause_tasks", { on });
+export const runTask = (id: number, name?: (id: string) => string) =>
+  withBusy(() => call<TaskLast>("run_task", { id }), { name, onStop: () => void call("cancel_action").catch(() => {}) });
+export const previewTask = (task: Task) => call<PreviewView>("preview_task", { task });
+/** Chemin du fichier écrit, `null` si l'utilisateur annule. */
+export const exportTasks = (ids: number[], name: string) => call<string | null>("export_tasks", { ids, name });
+export type ImportItem = { name: string; task: Task | null; refused: Refused[]; error: string | null; taken: boolean };
+export type ImportChoice = "add" | "replace" | "skip";
+export const checkImport = (text: string) => call<ImportItem[]>("check_import", { text });
+export const importTasks = (text: string, choices: ImportChoice[]) => call<number>("import_tasks", { text, choices });
+export const autostartBroken = () => call<boolean>("autostart_broken");

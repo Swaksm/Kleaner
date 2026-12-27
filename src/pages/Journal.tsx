@@ -19,6 +19,7 @@ import {
 } from "../lib/api";
 import { friendlyError } from "../lib/errors";
 import { formatBytes } from "../lib/format";
+import { skipText } from "../lib/tasks";
 
 /** Actions qu'on peut annuler : Corbeille, entrée fantôme sauvegardée, dossier déplacé vers un autre disque. */
 const RESTORABLE = ["trash", "trash-leftovers", "ghost-remove", "move"];
@@ -28,13 +29,16 @@ const KNOWN = [
   "trash", "trash-leftovers", "restore", "report", "autostart-on", "autostart-off", "autostart-limited", "clean",
   "remove-app", "move", "move-back", "move-start", "move-back-start", "cloud-free-up", "ghost-remove", "ghost-restore",
   "uninstall", "restore-point", "startup-enable", "startup-disable", "app-upgrade", "update", "move-recover",
+  "task-run", "task-skip", "task-off", "tasks-export", "tasks-import",
 ];
 
 /** « clean:browser-chrome-cache » → « clean » ; une action inconnue (journal d'une autre version) reste telle quelle. */
 const kindOf = (action: string) => (action.startsWith("clean:") ? "clean" : action);
 
-export function Journal() {
+/** `onlyTasks` : arrivée depuis « Dernier résultat » de l'Accueil, filtre Automatique déjà choisi. */
+export function Journal({ onlyTasks }: { onlyTasks: boolean }) {
   const { t, lang, tx } = useT();
+  const [auto, setAuto] = useState(onlyTasks);
   const [view, setView] = useState<JournalView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState<Map<string, string>>(new Map());
@@ -43,7 +47,7 @@ export function Journal() {
   const [repairs, setRepairs] = useState<Map<string, { ok: boolean; text: string }>>(new Map());
 
   function load() {
-    readJournal().then(setView, (e) => setError(String(e)));
+    readJournal(auto).then(setView, (e) => setError(String(e)));
     interruptedMoves().then(setInterrupted, () => {});
   }
 
@@ -57,7 +61,7 @@ export function Journal() {
     }
   }
 
-  useEffect(load, []);
+  useEffect(load, [auto]);
   // Noms des nettoyages pour les lignes « clean:… » ; sans eux, l'identifiant reste affiché.
   useEffect(() => {
     listCleaners().then((v) => setNames(new Map(v.cleaners.map((c) => [c.id, c.label]))), () => {});
@@ -93,6 +97,10 @@ export function Journal() {
       const id = e.action.slice("clean:".length);
       return `${t("journal.action.clean")} — ${names.has(id) ? tx(names.get(id)!) : id}`;
     }
+    if (kind === "task-skip") {
+      const text = skipText(e.output, t);
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    }
     return KNOWN.includes(kind) ? t(`journal.action.${kind}` as Key) : e.action;
   }
 
@@ -108,6 +116,13 @@ export function Journal() {
     <>
       <p className="muted">{t("journal.intro")}</p>
       <div className="row">
+        <div className="segmented" role="group" aria-label={t("journal.filter")}>
+          {[false, true].map((v) => (
+            <button key={String(v)} className={`btn ${auto === v ? "btn-active" : ""}`} aria-pressed={auto === v} onClick={() => setAuto(v)}>
+              {t(v ? "journal.auto" : "journal.all")}
+            </button>
+          ))}
+        </div>
         {view && (
           <button className="btn" onClick={() => revealInExplorer(view.path)}>
             {t("journal.openFile")}
@@ -147,7 +162,7 @@ export function Journal() {
         ))}
       {view?.entries.length === 0 && (
         <Card>
-          <p>{t("journal.empty")}</p>
+          <p>{t(auto ? "journal.emptyAuto" : "journal.empty")}</p>
         </Card>
       )}
       {days.map(({ day, entries }, d) => (
@@ -165,7 +180,10 @@ export function Journal() {
                   <details>
                     <summary>
                       <span className="num muted">{time}</span>
-                      <strong className="journal-title">{title(e)}</strong>
+                      <span className="journal-title">
+                        <strong>{title(e)}</strong>
+                        {e.task && <span className="tag">{`${t("journal.task")} ${e.task}`}</span>}
+                      </span>
                       <span className="muted small">
                         {e.files > 0 && (
                           <>
@@ -182,6 +200,8 @@ export function Journal() {
                       </span>
                       {e.error ? (
                         <StatusPill status="danger">{t("journal.failed")}</StatusPill>
+                      ) : kind === "task-skip" ? (
+                        <StatusPill status="neutral">{t("journal.skip")}</StatusPill>
                       ) : (
                         <StatusPill status="ok">{t("journal.done")}</StatusPill>
                       )}
@@ -215,7 +235,7 @@ export function Journal() {
                           {e.paths.length > 50 && <li className="muted">… +{e.paths.length - 50}</li>}
                         </ul>
                       )}
-                      {e.output && <pre className="journal-output">{e.output}</pre>}
+                      {e.output && kind !== "task-skip" && <pre className="journal-output">{e.output}</pre>}
                       <p className="muted small path">{e.action}</p>
                     </div>
                   </details>

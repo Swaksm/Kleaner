@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /**
  * Carte de page. Avec `fold`, elle se replie sur son titre et un résumé (taille, nombre trouvé) :
  * les pages longues tiennent sur un écran, et l'état ouvert ou fermé est retenu.
+ * `reveal` : un lien d'une autre page mène ici, la carte s'ouvre et vient à l'écran.
  */
-export function Card({ title, children, fold }: { title?: string; children: ReactNode; fold?: { id: string; summary?: ReactNode; open?: boolean } }) {
+export function Card({ title, children, fold }: { title?: string; children: ReactNode; fold?: { id: string; summary?: ReactNode; open?: boolean; reveal?: boolean } }) {
   const key = fold && `fold:${fold.id}`;
   const [open, setOpen] = useState(() => {
     try {
@@ -14,6 +15,14 @@ export function Card({ title, children, fold }: { title?: string; children: Reac
       return fold?.open ?? false;
     }
   });
+  const ref = useRef<HTMLDetailsElement>(null);
+  const reveal = !!fold?.reveal;
+  useEffect(() => {
+    if (!reveal) return;
+    setOpen(true);
+    // Après l'ouverture et l'affichage de la page.
+    requestAnimationFrame(() => ref.current?.scrollIntoView({ block: "start" }));
+  }, [reveal]);
   if (!fold) {
     return (
       <section className="card">
@@ -24,6 +33,7 @@ export function Card({ title, children, fold }: { title?: string; children: Reac
   }
   return (
     <details
+      ref={ref}
       className="card fold"
       open={open}
       onToggle={(e) => {
