@@ -1,6 +1,7 @@
 //! Démarrage avec Windows, sur demande seulement : une tâche planifiée « Kleaner » lance l'exe réduit
 //! (`--minimized`) à l'ouverture de session de l'utilisateur ; version installée : avec les droits admin, sans invite UAC.
-//! Kleaner n'analyse ni ne nettoie rien au démarrage. Créer ou retirer la tâche demande les droits admin.
+//! Kleaner n'analyse rien au démarrage ; il ne nettoie que par les tâches activées par l'utilisateur (`tasks`).
+//! Créer ou retirer la tâche planifiée demande les droits admin.
 //! Version Store : la tâche de démarrage du paquet MSIX (`StartupTask`), sans droits admin ; la tâche planifiée n'y sert pas.
 
 use crate::journal;
@@ -53,6 +54,15 @@ pub fn enabled() -> bool {
 /// La tâche existe, active ou non. Version Store : seulement si elle est active (le paquet la garde toujours).
 pub fn exists() -> bool {
     if store::is_packaged() { store_enabled() } else { state().is_some() }
+}
+
+/// La tâche lance un exe qui n'existe plus : Kleaner portable déplacé ou renommé. L'interface propose de la recréer.
+pub fn broken() -> bool {
+    if store::is_packaged() {
+        return false;
+    }
+    let script = format!("$t = Get-ScheduledTask -TaskName {} -ErrorAction SilentlyContinue; if ($t -and $t.State -ne 'Disabled') {{ $t.Actions[0].Execute }}", quote(TASK));
+    ps_run(&script).is_ok_and(|(exe, ..)| !exe.is_empty() && !Path::new(exe.trim_matches('"')).exists())
 }
 
 /// Version Store. Si l'utilisateur l'a coupée dans les Paramètres de Windows, seul lui peut la rallumer là-bas.

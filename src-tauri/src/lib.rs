@@ -20,6 +20,7 @@ pub mod shortcuts;
 pub mod startup;
 pub mod store;
 pub mod system;
+pub mod tasks;
 pub mod tray;
 pub mod updater;
 pub mod winapp2;
@@ -63,14 +64,16 @@ struct JournalView {
     entries: Vec<journal::Entry>,
 }
 
+/// `tasks` : seulement les lignes écrites par les tâches automatiques.
 #[tauri::command]
-fn read_journal(limit: usize) -> Result<JournalView, String> {
+fn read_journal(limit: usize, tasks: Option<bool>) -> Result<JournalView, String> {
     let dir = journal::data_dir();
     // Les `limit` dernières lignes, plus toutes les actions plus anciennes qu'on peut encore annuler
     // (et les retours de déplacement, qui disent qu'un déplacement est déjà annulé) : leur bouton Restaurer ne disparaît pas.
     const UNDOABLE: [&str; 5] = ["trash", "trash-leftovers", "ghost-remove", "move", "move-back"];
     let all = journal::read_last(&dir, usize::MAX).map_err(|e| e.to_string())?;
-    let entries = all.into_iter().enumerate().filter(|(i, e)| *i < limit || UNDOABLE.contains(&e.action.as_str())).map(|(_, e)| e).collect();
+    let only_tasks = tasks.unwrap_or(false);
+    let entries = all.into_iter().filter(|e| !only_tasks || e.task.is_some()).enumerate().filter(|(i, e)| *i < limit || UNDOABLE.contains(&e.action.as_str())).map(|(_, e)| e).collect();
     Ok(JournalView { path: dir.join("journal.log").display().to_string(), entries })
 }
 
@@ -145,12 +148,9 @@ fn remove_kleaner_data(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Effet Mica appliqué à la fenêtre (Windows 11) : l'interface rend alors la barre latérale translucide.
-static MICA: AtomicBool = AtomicBool::new(false);
-
 #[tauri::command]
 fn mica() -> bool {
-    MICA.load(Relaxed)
+    tray::MICA.load(Relaxed)
 }
 
 #[derive(Default)]
@@ -358,6 +358,8 @@ impl ActionProgress {
 async fn run_cleaners(app: tauri::AppHandle, ids: Vec<String>) -> Result<Vec<catalog::CleanReport>, String> {
     CLEAN_STOP.store(false, Relaxed);
     tauri::async_runtime::spawn_blocking(move || {
+        // Une tâche automatique tourne peut-être : on attend sa fin, jamais deux nettoyages en même temps.
+        let _one = catalog::CLEANING.lock().unwrap_or_else(|e| e.into_inner());
         let dir = journal::data_dir();
         let total = ids.len();
         ids.iter()
@@ -542,6 +544,7 @@ async fn delete_artifacts(
             label: String::new(),
             deletion: None,
         };
+        let _one = catalog::CLEANING.lock().unwrap_or_else(|e| e.into_inner());
         catalog::delete_project_dirs(
             &dirs,
             &journal::data_dir(),
@@ -570,11 +573,14 @@ struct PreviewView {
 /// Simulation : ce que les nettoyages choisis supprimeraient, fichier par fichier. Ne supprime rien.
 #[tauri::command]
 async fn preview_cleaners(ids: Vec<String>) -> Result<PreviewView, String> {
+    preview(ids.iter().filter_map(|id| catalog::get(id).cloned()).collect()).await
+}
+
+async fn preview(cleaners: Vec<catalog::Cleaner>) -> Result<PreviewView, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let mut text = String::new();
         let mut entries = Vec::new();
-        for id in &ids {
-            let Some(c) = catalog::get(id) else { continue };
+        for c in &cleaners {
             let (r, list) = catalog::preview(c);
             text.push_str(&format!("## {} — {} files, {} bytes\n", c.label.en, r.files, r.bytes));
             if let Some(cmd) = &c.command {
@@ -585,7 +591,7 @@ async fn preview_cleaners(ids: Vec<String>) -> Result<PreviewView, String> {
             }
             text.push('\n');
             let sample = list.iter().take(200).map(|(p, size)| scan::Item { size: *size, path: p.clone(), modified: 0 }).collect();
-            entries.push(PreviewEntry { id: id.clone(), files: r.files, bytes: r.bytes, sample });
+            entries.push(PreviewEntry { id: c.id.clone(), files: r.files, bytes: r.bytes, sample });
         }
         let dir = journal::data_dir().join("rapports");
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -596,6 +602,101 @@ async fn preview_cleaners(ids: Vec<String>) -> Result<PreviewView, String> {
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Essai à blanc d'une tâche, avec ses options (âge des fichiers, Corbeille par date). Ne supprime rien.
+#[tauri::command]
+async fn preview_task(task: tasks::Task) -> Result<PreviewView, String> {
+    preview(tasks::cleaners_of(task)?).await
+}
+
+#[tauri::command]
+fn list_tasks() -> tasks::TasksView {
+    tasks::view()
+}
+
+#[tauri::command]
+fn task_choices() -> tasks::Choices {
+    tasks::choices()
+}
+
+// async : ces commandes refont le menu de l'icône, ce qui attend le fil de l'interface.
+#[tauri::command]
+async fn save_task(app: tauri::AppHandle, id: Option<u32>, task: tasks::Task, enabled: bool) -> Result<u32, String> {
+    tasks::save(&app, id, task, enabled)
+}
+
+#[tauri::command]
+async fn enable_task(app: tauri::AppHandle, id: u32, on: bool) -> Result<(), String> {
+    tasks::enable(&app, id, on)
+}
+
+#[tauri::command]
+async fn delete_task(app: tauri::AppHandle, id: u32) -> Result<(), String> {
+    tasks::delete(&app, id)
+}
+
+#[tauri::command]
+async fn pause_tasks(app: tauri::AppHandle, on: bool) -> Result<(), String> {
+    tasks::pause(&app, on)
+}
+
+/// « Lancer maintenant ». Événement `action-progress` comme un nettoyage à la main, Arrêter compris.
+#[tauri::command]
+async fn run_task(app: tauri::AppHandle, id: u32) -> Result<tasks::Last, String> {
+    CLEAN_STOP.store(false, Relaxed);
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut last_update: Option<Instant> = None;
+        tasks::run_now(&app, id, &|| CLEAN_STOP.load(Relaxed), &mut |done, total, label, deletion| {
+            let now = Instant::now();
+            if deletion.is_some() && last_update.is_some_and(|l| now.duration_since(l) < Duration::from_millis(150)) {
+                return;
+            }
+            last_update = Some(now);
+            let deletion = deletion.map(|(path, r)| DeletionProgress { path: path.display().to_string(), files: r.files, bytes: r.bytes });
+            let _ = app.emit("action-progress", ActionProgress { done, total, label: label.to_string(), deletion });
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Exporte des tâches là où l'utilisateur le choisit. `None` : annulé.
+#[tauri::command]
+async fn export_tasks(app: tauri::AppHandle, ids: Vec<u32>, name: String) -> Result<Option<String>, String> {
+    let text = tasks::export(&ids)?;
+    let owner = app.get_webview_window("main").and_then(|w| w.hwnd().ok()).map_or(0, |h| h.0 as isize);
+    // Nom proposé sans caractère interdit dans un nom de fichier.
+    let safe: String = name.chars().map(|c| if c.is_control() || r#"\/:*?"<>|"#.contains(c) { '-' } else { c }).take(80).collect();
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(path) = tasks::ask_where(owner, &format!("{safe}.kleaner.json")) else { return Ok(None) };
+        let mut e = journal::Entry::new("tasks-export");
+        e.paths = vec![path.display().to_string()];
+        e.files = ids.len() as u64;
+        let done = std::fs::write(&path, text).map_err(|e| e.to_string());
+        e.error = done.as_ref().err().cloned();
+        let _ = journal::append(&journal::data_dir(), &e);
+        done.map(|_| Some(path.display().to_string()))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Aperçu d'un fichier de tâches : ajouté, déjà pris, refusé. Ne change rien.
+#[tauri::command]
+fn check_import(text: String) -> Result<Vec<tasks::ImportItem>, String> {
+    tasks::read_shared(&text)
+}
+
+#[tauri::command]
+async fn import_tasks(app: tauri::AppHandle, text: String, choices: Vec<tasks::Choice>) -> Result<usize, String> {
+    tasks::import(&app, &text, &choices)
+}
+
+/// La tâche « Démarrer avec Windows » lance un exe qui n'existe plus (Kleaner portable déplacé).
+#[tauri::command]
+async fn autostart_broken() -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(autostart::broken).await.map_err(|e| e.to_string())
 }
 
 /// Restes de programmes désinstallés. Lecture seule ; la liste est gardée pour valider la suppression.
@@ -999,22 +1100,15 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .manage(ScanState::default())
         .setup(|app| {
-            // Windows 11 : Mica derrière la fenêtre (transparente) ; le CSS peint le fond partout ailleurs, donc Windows 10 ne change pas.
-            if system::windows_build() >= 22000
-                && let Some(w) = app.get_webview_window("main")
-            {
-                use tauri::window::{Effect, EffectsBuilder};
-                MICA.store(w.set_effects(EffectsBuilder::new().effect(Effect::Mica).build()).is_ok(), Relaxed);
-            }
             // Kleaner relancé alors qu'il tourne déjà (même caché près de l'horloge, même en admin) : on montre la fenêtre.
             let handle = app.handle().clone();
             elevation::listen_show(move || tray::show(&handle));
             // Exe portable : une ancienne tâche de démarrage admin redevient une tâche sans droits admin.
             std::thread::spawn(|| autostart::downgrade_portable(&journal::data_dir()));
-            // Lancé par la tâche de démarrage : icône près de l'horloge, fenêtre cachée.
-            if std::env::args().any(|a| a == autostart::MINIMIZED_ARG) || store::launched_at_startup() {
-                tray::start(app.handle())?;
-            }
+            // Lancé par la tâche de démarrage : icône près de l'horloge, aucune fenêtre chargée.
+            let minimized = std::env::args().any(|a| a == autostart::MINIMIZED_ARG) || store::launched_at_startup();
+            tray::start(app.handle(), minimized)?;
+            tasks::start(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -1085,10 +1179,30 @@ pub fn run() {
             find_preinstalled,
             remove_preinstalled,
             open_store_page,
-            restore_ghost
+            restore_ghost,
+            list_tasks,
+            task_choices,
+            save_task,
+            enable_task,
+            delete_task,
+            pause_tasks,
+            run_task,
+            preview_task,
+            export_tasks,
+            check_import,
+            import_tasks,
+            autostart_broken
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application")
+        .run(|app, event| {
+            // Dernière fenêtre fermée (pas « Quitter », qui a un code) : Kleaner continue s'il a une raison de rester.
+            if let tauri::RunEvent::ExitRequested { code: None, api, .. } = event
+                && tray::stays(app)
+            {
+                api.prevent_exit();
+            }
+        });
 }
 
 #[cfg(test)]

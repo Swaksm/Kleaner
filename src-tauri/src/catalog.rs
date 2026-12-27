@@ -331,15 +331,27 @@ impl Walk<'_> {
     }
 }
 
-/// Liste des processus lancés (sortie de tasklist en minuscules). Un appel suffit pour tout le catalogue.
+/// Processus lancés, en minuscules, un « "nom.exe" » par ligne. Un appel suffit pour tout le catalogue.
+/// Lu directement par l'API Windows (pas `tasklist`) : les tâches automatiques le relisent toutes les 5 secondes.
 pub fn process_list() -> String {
-    use std::os::windows::process::CommandExt;
-    std::process::Command::new("tasklist")
-        .args(["/FO", "CSV", "/NH"])
-        .creation_flags(crate::system::CREATE_NO_WINDOW)
-        .output()
-        .map(|o| String::from_utf8_lossy(&o.stdout).to_lowercase())
-        .unwrap_or_default()
+    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS};
+    let mut out = String::new();
+    unsafe {
+        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snapshot == INVALID_HANDLE_VALUE {
+            return out;
+        }
+        let mut e = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut more = Process32FirstW(snapshot, &mut e) != 0;
+        while more {
+            let len = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
+            out.push_str(&format!("\"{}\"\n", String::from_utf16_lossy(&e.szExeFile[..len]).to_lowercase()));
+            more = Process32NextW(snapshot, &mut e) != 0;
+        }
+        CloseHandle(snapshot);
+    }
+    out
 }
 
 /// Processus de `names` présents dans `list` (voir `process_list`), noms insensibles à la casse.
@@ -411,6 +423,9 @@ fn walk_roots(
 /// Simulation : la liste exacte des fichiers qu'un nettoyage supprimerait. Ne modifie rien.
 /// Les commandes Windows (DISM, powercfg…) n'ont pas de liste : seulement leur estimation.
 pub fn preview(entry: &Cleaner) -> (CleanReport, Vec<(String, u64)>) {
+    if entry.id == "recycle-bin" && entry.older_than_hours > 0 {
+        return commands::preview_old_bin(entry);
+    }
     if entry.mode == Mode::Command && entry.paths.is_empty() {
         return (estimate(entry), Vec::new());
     }
@@ -452,10 +467,24 @@ pub fn estimate(entry: &Cleaner) -> CleanReport {
     walk(entry, true, &mut |_, _| {})
 }
 
+/// Un seul nettoyage à la fois : un clic attend la fin de la tâche automatique en cours, une tâche passe son tour.
+pub static CLEANING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Supprime et journalise. Refuse une entrée admin si Kleaner n'est pas élevé.
 pub fn execute(
     entry: &Cleaner,
     journal_dir: &Path,
+    progress: &mut DeleteProgress<'_>,
+) -> Result<CleanReport, String> {
+    execute_for(entry, journal_dir, None, progress)
+}
+
+/// Comme `execute`, avec le nom de la tâche automatique dans le journal. Une tâche passe souvent :
+/// ses nettoyages sans rien à supprimer n'écrivent pas de ligne (le passage lui-même en a une, voir `tasks`).
+pub fn execute_for(
+    entry: &Cleaner,
+    journal_dir: &Path,
+    task: Option<&str>,
     progress: &mut DeleteProgress<'_>,
 ) -> Result<CleanReport, String> {
     if entry.admin && !crate::elevation::is_elevated() {
@@ -465,6 +494,9 @@ pub fn execute(
     if !report.blocked_by.is_empty() {
         report.error = Some(format!("Close first: {}", report.blocked_by.join(", ")));
     }
+    if task.is_some() && report.files == 0 && (report.error.is_none() || !report.blocked_by.is_empty()) {
+        return Ok(report);
+    }
     let mut j = journal::Entry::new(format!("clean:{}", entry.id));
     j.paths = entry.paths.clone();
     j.files = report.files;
@@ -472,6 +504,7 @@ pub fn execute(
     j.skipped = report.skipped;
     j.error = report.error.clone();
     j.output = report.output.clone();
+    j.task = task.map(str::to_string);
     journal::append(journal_dir, &j).map_err(|e| format!("Log: {e}"))?;
     Ok(report)
 }
@@ -481,7 +514,7 @@ pub(crate) mod commands {
     use super::{CleanReport, Cleaner, DeleteProgress, resolve, walk_paths};
     use crate::guard;
     use std::os::windows::process::CommandExt;
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
     use windows_sys::Win32::UI::Shell::{
         SHERB_NOCONFIRMATION, SHERB_NOPROGRESSUI, SHERB_NOSOUND, SHEmptyRecycleBinW, SHQUERYRBINFO, SHQueryRecycleBinW,
     };
@@ -601,6 +634,79 @@ pub(crate) mod commands {
         p.and_then(|p| std::fs::metadata(p).ok()).map_or(0, |m| m.len())
     }
 
+    /// Éléments de la Corbeille jetés il y a plus de `hours` heures, avec leur taille.
+    fn old_bin(hours: u64) -> Result<Vec<(trash::TrashItem, u64)>, String> {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        let cutoff = now.saturating_sub(hours * 3600) as i64;
+        let list = trash::os_limited::list().map_err(|e| e.to_string())?;
+        Ok(list
+            .into_iter()
+            .filter(|i| old_enough(i, cutoff))
+            .map(|i| {
+                let size = size_of_item(Path::new(&i.id));
+                (i, size)
+            })
+            .collect())
+    }
+
+    /// Date illisible (0 ou négative) : l'élément reste. Seuls les éléments rangés dans `$Recycle.Bin` sont acceptés.
+    pub(super) fn old_enough(i: &trash::TrashItem, cutoff: i64) -> bool {
+        i.time_deleted > 0 && i.time_deleted < cutoff && i.id.to_string_lossy().to_lowercase().contains(r":\$recycle.bin\")
+    }
+
+    /// Taille d'un fichier ou d'un dossier de la Corbeille, sans suivre les liens.
+    fn size_of_item(p: &Path) -> u64 {
+        let Ok(m) = std::fs::symlink_metadata(p) else { return 0 };
+        if super::is_link(&m) {
+            0
+        } else if m.is_dir() {
+            std::fs::read_dir(p).map_or(0, |rd| rd.flatten().map(|e| size_of_item(&e.path())).sum())
+        } else {
+            m.len()
+        }
+    }
+
+    pub(super) fn preview_old_bin(entry: &Cleaner) -> (CleanReport, Vec<(String, u64)>) {
+        let mut r = CleanReport { id: entry.id.clone(), ..Default::default() };
+        let items = match old_bin(entry.older_than_hours) {
+            Ok(i) => i,
+            Err(e) => {
+                r.error = Some(e);
+                return (r, Vec::new());
+            }
+        };
+        r.files = items.len() as u64;
+        r.bytes = items.iter().map(|i| i.1).sum();
+        (r, items.into_iter().map(|(i, size)| (i.original_path().display().to_string(), size)).collect())
+    }
+
+    /// Retire de la Corbeille seulement les éléments assez anciens. Compte ce qui a vraiment disparu.
+    fn purge_old_bin(entry: &Cleaner) -> CleanReport {
+        let r = CleanReport { id: entry.id.clone(), ..Default::default() };
+        match old_bin(entry.older_than_hours) {
+            Ok(items) if items.is_empty() => r,
+            Ok(items) => CleanReport {
+                output: Some(format!("Recycle Bin: items deleted more than {} days ago", entry.older_than_hours / 24)),
+                ..purge(r, &items)
+            },
+            Err(e) => CleanReport { error: Some(e), ..r },
+        }
+    }
+
+    pub(super) fn purge(mut r: CleanReport, items: &[(trash::TrashItem, u64)]) -> CleanReport {
+        let done = trash::os_limited::purge_all(items.iter().map(|i| &i.0)).map_err(|e| e.to_string());
+        for (i, size) in items {
+            if std::fs::symlink_metadata(Path::new(&i.id)).is_err() {
+                r.files += 1;
+                r.bytes += size;
+            } else {
+                r.skipped += 1;
+            }
+        }
+        r.error = done.err();
+        r
+    }
+
     /// Taille actuelle (avant nettoyage) de ce que la commande retirerait.
     fn measure(entry: &Cleaner) -> CleanReport {
         let mut r = CleanReport { id: entry.id.clone(), ..Default::default() };
@@ -640,6 +746,10 @@ pub(crate) mod commands {
     }
 
     pub fn run(entry: &Cleaner, dry_run: bool, progress: &mut DeleteProgress<'_>) -> CleanReport {
+        // Corbeille par date (tâches automatiques) : jamais `SHEmptyRecycleBinW`, qui vide tout.
+        if entry.id == "recycle-bin" && entry.older_than_hours > 0 {
+            return if dry_run { preview_old_bin(entry).0 } else { purge_old_bin(entry) };
+        }
         let before = measure(entry);
         if dry_run || !IDS.contains(&entry.id.as_str()) {
             return before;
@@ -1004,6 +1114,47 @@ mod tests {
         assert_eq!((r.files, r.bytes, r.skipped), (2, 150, 0));
         assert!(!old.exists());
         assert!(live.exists(), "la cible de la jonction est intacte");
+    }
+
+    #[test]
+    fn only_old_dated_items_of_the_real_bin_leave_it() {
+        let item = |id: &str, time_deleted: i64| trash::TrashItem { id: id.into(), name: "a".into(), original_parent: r"C:\x".into(), time_deleted };
+        let bin = r"C:\$Recycle.Bin\S-1-5-21\$RABC.txt";
+        assert!(commands::old_enough(&item(bin, 100), 200));
+        assert!(!commands::old_enough(&item(bin, 200), 200), "trop récent");
+        assert!(!commands::old_enough(&item(bin, 0), 200), "date illisible : gardé");
+        assert!(!commands::old_enough(&item(r"C:\Users\me\a.txt", 100), 200), "hors de la Corbeille : jamais");
+    }
+
+    /// Vraie Corbeille : jette un fichier de test, puis retire lui seul.
+    #[test]
+    #[ignore]
+    fn purge_removes_only_the_given_item() {
+        let s = Sandbox::new("bin-purge");
+        let (a, b) = (s.file("purge-me.txt", 10), s.file("keep-me.txt", 10));
+        trash::delete_all([&a, &b]).unwrap();
+        let ours = || trash::os_limited::list().unwrap().into_iter().filter(|i| i.original_parent.ends_with(s.0.file_name().unwrap())).collect::<Vec<_>>();
+        let all = ours();
+        assert_eq!(all.len(), 2);
+        let (gone, kept): (Vec<_>, Vec<_>) = all.into_iter().partition(|i| i.name.to_string_lossy().starts_with("purge-me"));
+        assert!(commands::old_enough(&gone[0], i64::MAX), "identifiant inattendu : {:?}", gone[0].id);
+        let r = commands::purge(CleanReport::default(), &gone.into_iter().map(|i| (i, 10)).collect::<Vec<_>>());
+        assert_eq!((r.files, r.bytes, r.skipped, r.error), (1, 10, 0, None));
+        assert_eq!(ours().len(), 1, "l'autre reste");
+        trash::os_limited::purge_all(kept).unwrap();
+    }
+
+    #[test]
+    fn task_runs_are_logged_with_their_name_only_when_something_went() {
+        let s = Sandbox::new("task-log");
+        let root = s.file("cache/a.tmp", 3).parent().unwrap().to_path_buf();
+        let c = Cleaner { id: "t".into(), ..cleaner(vec![root.display().to_string()]) };
+        let j = journal_dir(&s);
+        assert_eq!(execute_for(&c, &j, Some("Light"), &mut |_, _| {}).unwrap().files, 1);
+        assert_eq!(execute_for(&c, &j, Some("Light"), &mut |_, _| {}).unwrap().files, 0);
+        let log = journal::read_last(&j, 10).unwrap();
+        assert_eq!(log.len(), 1, "rien à supprimer : pas de ligne");
+        assert_eq!(log[0].task.as_deref(), Some("Light"));
     }
 
     #[test]

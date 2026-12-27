@@ -1,15 +1,20 @@
-//! Mode « démarrage avec Windows » (`--minimized`) : fenêtre cachée, icône près de l'horloge (Ouvrir / Quitter)
-//! et rappel discret quand un disque fixe a moins de 10 % d'espace libre. Au plus une fois par mois, rappel de l'espace
-//! que les nettoyages sûrs libéreraient (simple estimation). Rien n'est nettoyé tant que l'utilisateur n'ouvre pas Kleaner.
+//! Fenêtre et icône près de l'horloge. L'icône est là si Kleaner a démarré avec Windows (`--minimized`) ou si une tâche
+//! de nettoyage est active : fermer la fenêtre laisse alors Kleaner tourner sans interface, « Quitter » le ferme vraiment.
+//! La fenêtre (WebView2) n'est créée qu'à l'ouverture et disparaît à la fermeture : presque rien en mémoire au repos.
+//! Rappel discret quand un disque fixe a moins de 10 % d'espace libre et, au plus une fois par mois, rappel de l'espace
+//! que les nettoyages sûrs libéreraient (simple estimation). Seules les tâches activées par l'utilisateur nettoient (`tasks`).
 
 use crate::catalog::{self, Level};
 use crate::scan::{self, DriveKind};
+use crate::{system, tasks};
 use std::collections::HashMap;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::{Mutex, Once};
 use std::time::{Duration, Instant};
-use tauri::menu::{Menu, MenuItem};
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, WindowEvent};
+use tauri::{AppHandle, Manager};
 use tauri_plugin_notification::NotificationExt;
 
 const CHECK_EVERY: Duration = Duration::from_secs(30 * 60);
@@ -28,19 +33,36 @@ struct Texts {
     safe_title: &'static str,
     /// « {size} » remplacé.
     safe_body: &'static str,
+    /// Le même rappel quand une tâche nettoie déjà : « rien n'est supprimé sans toi » ne serait plus vrai.
+    safe_body_tasks: &'static str,
+    /// « {name} » et « {when} » remplacés.
+    next: &'static str,
+    paused: &'static str,
+    pause: &'static str,
+    resume: &'static str,
+    quit_tasks: &'static str,
+    /// Titre des notifications d'une tâche, « {name} » remplacé.
+    task: &'static str,
+    /// « {size} » remplacé.
+    freed: &'static str,
+    nothing: &'static str,
+    failed: &'static str,
+    off: &'static str,
+    stays_title: &'static str,
+    stays: &'static str,
 }
 
 fn texts() -> Texts {
     use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
     match unsafe { GetUserDefaultUILanguage() } & 0x3ff {
-        0x0c => Texts { open: "Ouvrir Kleaner", quit: "Quitter", title: "Disque presque plein", body: "{drive} : plus que {free} de libre. Ouvre Kleaner pour voir ce qui peut partir.", safe_title: "Place à libérer", safe_body: "{size} peuvent partir sans risque (caches, fichiers temporaires). Ouvre Kleaner pour choisir : rien n'est supprimé sans toi." },
-        0x0a => Texts { open: "Abrir Kleaner", quit: "Salir", title: "Disco casi lleno", body: "{drive}: solo quedan {free} libres. Abre Kleaner para ver qué se puede quitar.", safe_title: "Espacio para liberar", safe_body: "{size} se pueden quitar sin riesgo (cachés, archivos temporales). Abre Kleaner para elegir: no se borra nada sin ti." },
-        0x07 => Texts { open: "Kleaner öffnen", quit: "Beenden", title: "Laufwerk fast voll", body: "{drive}: nur noch {free} frei. Öffne Kleaner, um zu sehen, was weg kann.", safe_title: "Platz zum Freigeben", safe_body: "{size} können gefahrlos weg (Caches, temporäre Dateien). Öffne Kleaner zum Auswählen: Ohne dich wird nichts gelöscht." },
-        0x10 => Texts { open: "Apri Kleaner", quit: "Esci", title: "Disco quasi pieno", body: "{drive}: restano solo {free} liberi. Apri Kleaner per vedere cosa si può togliere.", safe_title: "Spazio da liberare", safe_body: "{size} possono andare via senza rischi (cache, file temporanei). Apri Kleaner per scegliere: nulla viene eliminato senza di te." },
-        0x16 => Texts { open: "Abrir o Kleaner", quit: "Sair", title: "Disco quase cheio", body: "{drive}: só restam {free} livres. Abra o Kleaner para ver o que pode sair.", safe_title: "Espaço para liberar", safe_body: "{size} podem sair sem risco (caches, arquivos temporários). Abra o Kleaner para escolher: nada é apagado sem você." },
-        0x19 => Texts { open: "Открыть Kleaner", quit: "Выйти", title: "Диск почти заполнен", body: "{drive}: свободно всего {free}. Откройте Kleaner, чтобы узнать, что можно удалить.", safe_title: "Можно освободить место", safe_body: "{size} можно удалить без риска (кэши, временные файлы). Откройте Kleaner, чтобы выбрать: без вас ничего не удаляется." },
-        0x04 => Texts { open: "打开 Kleaner", quit: "退出", title: "磁盘快满了", body: "{drive} 只剩 {free} 可用空间。打开 Kleaner 看看哪些可以清理。", safe_title: "可释放空间", safe_body: "{size} 可以安全清理（缓存、临时文件）。打开 Kleaner 自行选择：未经你同意不会删除任何内容。" },
-        _ => Texts { open: "Open Kleaner", quit: "Quit", title: "Drive almost full", body: "{drive} has only {free} free. Open Kleaner to see what can go.", safe_title: "Space to free", safe_body: "{size} can go safely (caches, temporary files). Open Kleaner to choose: nothing is deleted without you." },
+        0x0c => Texts { next: "Prochaine tâche : {name}, {when}", paused: "Tâches en pause", pause: "Tout mettre en pause", resume: "Reprendre les tâches", quit_tasks: "Quitter (les tâches s'arrêtent)", task: "Tâche « {name} »", freed: "{size} libérés.", nothing: "Rien à supprimer cette fois.", failed: "Le nettoyage a échoué. Ouvre le Journal de Kleaner pour voir pourquoi.", off: "Désactivée après 3 échecs de suite. Ouvre Kleaner pour voir pourquoi.", stays_title: "Kleaner reste près de l'horloge", stays: "Tes tâches de nettoyage continuent. Pour tout arrêter : clic droit sur l'icône, puis Quitter.", safe_body_tasks: "{size} peuvent encore partir sans risque, en plus de tes tâches. Ouvre Kleaner pour choisir.", open: "Ouvrir Kleaner", quit: "Quitter", title: "Disque presque plein", body: "{drive} : plus que {free} de libre. Ouvre Kleaner pour voir ce qui peut partir.", safe_title: "Place à libérer", safe_body: "{size} peuvent partir sans risque (caches, fichiers temporaires). Ouvre Kleaner pour choisir : rien n'est supprimé sans toi." },
+        0x0a => Texts { next: "Próxima tarea: {name}, {when}", paused: "Tareas en pausa", pause: "Pausar todo", resume: "Reanudar las tareas", quit_tasks: "Salir (las tareas se detienen)", task: "Tarea «{name}»", freed: "{size} liberados.", nothing: "Nada que borrar esta vez.", failed: "La limpieza falló. Abre el Registro de Kleaner para ver por qué.", off: "Desactivada tras 3 fallos seguidos. Abre Kleaner para ver por qué.", stays_title: "Kleaner sigue junto al reloj", stays: "Tus tareas de limpieza continúan. Para detenerlo todo: clic derecho en el icono y Salir.", safe_body_tasks: "{size} más se pueden quitar sin riesgo, además de tus tareas. Abre Kleaner para elegir.", open: "Abrir Kleaner", quit: "Salir", title: "Disco casi lleno", body: "{drive}: solo quedan {free} libres. Abre Kleaner para ver qué se puede quitar.", safe_title: "Espacio para liberar", safe_body: "{size} se pueden quitar sin riesgo (cachés, archivos temporales). Abre Kleaner para elegir: no se borra nada sin ti." },
+        0x07 => Texts { next: "Nächste Aufgabe: {name}, {when}", paused: "Aufgaben pausiert", pause: "Alle pausieren", resume: "Aufgaben fortsetzen", quit_tasks: "Beenden (Aufgaben stoppen)", task: "Aufgabe „{name}“", freed: "{size} freigegeben.", nothing: "Diesmal gab es nichts zu löschen.", failed: "Die Bereinigung ist fehlgeschlagen. Öffne das Protokoll in Kleaner, um den Grund zu sehen.", off: "Nach 3 Fehlern in Folge deaktiviert. Öffne Kleaner, um den Grund zu sehen.", stays_title: "Kleaner bleibt neben der Uhr", stays: "Deine Aufgaben laufen weiter. Zum Stoppen: Rechtsklick auf das Symbol, dann Beenden.", safe_body_tasks: "{size} können zusätzlich zu deinen Aufgaben gefahrlos weg. Öffne Kleaner zum Auswählen.", open: "Kleaner öffnen", quit: "Beenden", title: "Laufwerk fast voll", body: "{drive}: nur noch {free} frei. Öffne Kleaner, um zu sehen, was weg kann.", safe_title: "Platz zum Freigeben", safe_body: "{size} können gefahrlos weg (Caches, temporäre Dateien). Öffne Kleaner zum Auswählen: Ohne dich wird nichts gelöscht." },
+        0x10 => Texts { next: "Prossima attività: {name}, {when}", paused: "Attività in pausa", pause: "Metti tutto in pausa", resume: "Riprendi le attività", quit_tasks: "Esci (le attività si fermano)", task: "Attività «{name}»", freed: "{size} liberati.", nothing: "Niente da eliminare questa volta.", failed: "La pulizia non è riuscita. Apri il Registro di Kleaner per vedere perché.", off: "Disattivata dopo 3 errori di fila. Apri Kleaner per vedere perché.", stays_title: "Kleaner resta vicino all'orologio", stays: "Le tue attività di pulizia continuano. Per fermare tutto: clic destro sull'icona, poi Esci.", safe_body_tasks: "Altri {size} possono andare via senza rischi, oltre alle tue attività. Apri Kleaner per scegliere.", open: "Apri Kleaner", quit: "Esci", title: "Disco quasi pieno", body: "{drive}: restano solo {free} liberi. Apri Kleaner per vedere cosa si può togliere.", safe_title: "Spazio da liberare", safe_body: "{size} possono andare via senza rischi (cache, file temporanei). Apri Kleaner per scegliere: nulla viene eliminato senza di te." },
+        0x16 => Texts { next: "Próxima tarefa: {name}, {when}", paused: "Tarefas em pausa", pause: "Pausar tudo", resume: "Retomar as tarefas", quit_tasks: "Sair (as tarefas param)", task: "Tarefa “{name}”", freed: "{size} liberados.", nothing: "Nada para apagar desta vez.", failed: "A limpeza falhou. Abra o Registro do Kleaner para ver o motivo.", off: "Desativada após 3 falhas seguidas. Abra o Kleaner para ver o motivo.", stays_title: "O Kleaner continua perto do relógio", stays: "Suas tarefas de limpeza continuam. Para parar tudo: clique direito no ícone e depois Sair.", safe_body_tasks: "Mais {size} podem sair sem risco, além das suas tarefas. Abra o Kleaner para escolher.", open: "Abrir o Kleaner", quit: "Sair", title: "Disco quase cheio", body: "{drive}: só restam {free} livres. Abra o Kleaner para ver o que pode sair.", safe_title: "Espaço para liberar", safe_body: "{size} podem sair sem risco (caches, arquivos temporários). Abra o Kleaner para escolher: nada é apagado sem você." },
+        0x19 => Texts { next: "Следующая задача: {name}, {when}", paused: "Задачи приостановлены", pause: "Приостановить все", resume: "Возобновить задачи", quit_tasks: "Выйти (задачи остановятся)", task: "Задача «{name}»", freed: "Освобождено {size}.", nothing: "На этот раз удалять нечего.", failed: "Очистка не удалась. Откройте журнал Kleaner, чтобы узнать причину.", off: "Отключена после 3 ошибок подряд. Откройте Kleaner, чтобы узнать причину.", stays_title: "Kleaner остаётся возле часов", stays: "Задачи очистки продолжают работать. Чтобы остановить всё: правый клик по значку, затем «Выйти».", safe_body_tasks: "Кроме ваших задач, можно без риска удалить ещё {size}. Откройте Kleaner, чтобы выбрать.", open: "Открыть Kleaner", quit: "Выйти", title: "Диск почти заполнен", body: "{drive}: свободно всего {free}. Откройте Kleaner, чтобы узнать, что можно удалить.", safe_title: "Можно освободить место", safe_body: "{size} можно удалить без риска (кэши, временные файлы). Откройте Kleaner, чтобы выбрать: без вас ничего не удаляется." },
+        0x04 => Texts { next: "下一个任务：{name}，{when}", paused: "任务已暂停", pause: "全部暂停", resume: "继续任务", quit_tasks: "退出（任务将停止）", task: "任务“{name}”", freed: "已释放 {size}。", nothing: "这次没有可删除的内容。", failed: "清理失败。打开 Kleaner 的日志查看原因。", off: "连续失败 3 次后已关闭。打开 Kleaner 查看原因。", stays_title: "Kleaner 仍在时钟旁运行", stays: "你的清理任务会继续运行。要全部停止：右键单击图标，然后选择“退出”。", safe_body_tasks: "除了你的任务，还有 {size} 可以安全清理。打开 Kleaner 自行选择。", open: "打开 Kleaner", quit: "退出", title: "磁盘快满了", body: "{drive} 只剩 {free} 可用空间。打开 Kleaner 看看哪些可以清理。", safe_title: "可释放空间", safe_body: "{size} 可以安全清理（缓存、临时文件）。打开 Kleaner 自行选择：未经你同意不会删除任何内容。" },
+        _ => Texts { next: "Next task: {name}, {when}", paused: "Tasks are paused", pause: "Pause all", resume: "Resume tasks", quit_tasks: "Quit (tasks stop)", task: "Task “{name}”", freed: "{size} freed.", nothing: "Nothing to delete this time.", failed: "The cleanup failed. Open the Log in Kleaner to see why.", off: "Turned off after 3 failures in a row. Open Kleaner to see why.", stays_title: "Kleaner stays near the clock", stays: "Your cleanup tasks keep running. To stop everything: right-click the icon, then Quit.", safe_body_tasks: "{size} more can go safely, on top of your tasks. Open Kleaner to choose.", open: "Open Kleaner", quit: "Quit", title: "Drive almost full", body: "{drive} has only {free} free. Open Kleaner to see what can go.", safe_title: "Space to free", safe_body: "{size} can go safely (caches, temporary files). Open Kleaner to choose: nothing is deleted without you." },
     }
 }
 
@@ -49,8 +71,9 @@ pub fn almost_full(free: u64, total: u64) -> bool {
     total > 0 && free.saturating_mul(10) < total
 }
 
+/// Une tâche libère parfois quelques Mo : « 0.0 GB » ne dirait rien.
 fn gib(bytes: u64) -> String {
-    format!("{:.1} GB", bytes as f64 / 1e9)
+    if bytes < 1_000_000_000 { format!("{:.0} MB", (bytes as f64 / 1e6).max(1.0)) } else { format!("{:.1} GB", bytes as f64 / 1e9) }
 }
 
 /// Ce que les nettoyages sûrs sans admin libéreraient maintenant (estimation, rien n'est supprimé).
@@ -83,26 +106,123 @@ pub fn set_reminder(on: bool) -> std::io::Result<()> {
     }
 }
 
+/// Effet Mica appliqué à la fenêtre (Windows 11) : l'interface rend alors la barre latérale translucide.
+pub static MICA: AtomicBool = AtomicBool::new(false);
+/// Démarré avec Windows : l'icône reste même sans tâche.
+static MINIMIZED: AtomicBool = AtomicBool::new(false);
+const ICON: &str = "kleaner";
+
+/// Montre la fenêtre, en la créant si elle n'existe pas (ou plus).
 pub fn show(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window("main") {
-        let _ = w.show();
-        let _ = w.unminimize();
-        let _ = w.set_focus();
+    // Deux demandes en même temps (double clic) ne doivent pas créer deux fenêtres.
+    static OPENING: Mutex<()> = Mutex::new(());
+    // Hors du fil de l'interface : y créer une fenêtre pendant un événement le bloquerait.
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let _one = OPENING.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(w) = app.get_webview_window("main") {
+            let _ = w.show();
+            let _ = w.unminimize();
+            let _ = w.set_focus();
+        } else if let Err(e) = open(&app) {
+            eprintln!("window: {e}");
+        }
+    });
+}
+
+pub fn open(app: &AppHandle) -> tauri::Result<()> {
+    let w = tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?.build()?;
+    // Windows 11 : Mica derrière la fenêtre (transparente) ; le CSS peint le fond partout ailleurs, donc Windows 10 ne change pas.
+    if system::windows_build() >= 22000 {
+        use tauri::window::{Effect, EffectsBuilder};
+        MICA.store(w.set_effects(EffectsBuilder::new().effect(Effect::Mica).build()).is_ok(), Relaxed);
+    }
+    Ok(())
+}
+
+/// Dernière fenêtre fermée : Kleaner continue-t-il près de l'horloge ? Expliqué une fois, quand c'est à cause des tâches.
+pub fn stays(app: &AppHandle) -> bool {
+    let tasks = tasks::any_enabled();
+    if !MINIMIZED.load(Relaxed) && !tasks {
+        return false;
+    }
+    let dir = crate::journal::data_dir();
+    let told = dir.join("tray-explained");
+    if tasks && !told.exists() {
+        let _ = std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&told, b""));
+        let tx = texts();
+        let _ = app.notification().builder().title(tx.stays_title).body(tx.stays).show();
+    }
+    true
+}
+
+/// Démarrage : `minimized` = lancé avec Windows, sans fenêtre.
+pub fn start(app: &AppHandle, minimized: bool) -> tauri::Result<()> {
+    MINIMIZED.store(minimized, Relaxed);
+    refresh(app);
+    if minimized { Ok(()) } else { open(app) }
+}
+
+/// « dimanche 20:00 », dans la langue et le format de Windows.
+fn when(ts: u64) -> String {
+    use windows_sys::Win32::Globalization::{GetDateFormatEx, GetTimeFormatEx, TIME_NOSECONDS};
+    let st = tasks::local_time(ts);
+    let (day, mut buf) = ("dddd".encode_utf16().chain([0]).collect::<Vec<u16>>(), [0u16; 80]);
+    let text = |n: i32, b: &[u16]| String::from_utf16_lossy(&b[..(n.max(1) - 1) as usize]);
+    unsafe {
+        let n = GetDateFormatEx(std::ptr::null(), 0, &st, day.as_ptr(), buf.as_mut_ptr(), buf.len() as i32, std::ptr::null());
+        let date = text(n, &buf);
+        let n = GetTimeFormatEx(std::ptr::null(), TIME_NOSECONDS, &st, std::ptr::null(), buf.as_mut_ptr(), buf.len() as i32);
+        format!("{date} {}", text(n, &buf))
     }
 }
 
-pub fn start(app: &AppHandle) -> tauri::Result<()> {
+fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let tx = texts();
-    let open = MenuItem::with_id(app, "open", tx.open, true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", tx.quit, true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &quit])?;
-    let mut tray = TrayIconBuilder::with_id("kleaner")
+    let menu = Menu::with_items(app, &[&MenuItem::with_id(app, "open", tx.open, true, None::<&str>)?])?;
+    let tasks = tasks::any_enabled();
+    if tasks {
+        let paused = tasks::paused();
+        menu.append(&PredefinedMenuItem::separator(app)?)?;
+        // « & » souligne la lettre suivante dans un menu Windows : doublé pour s'afficher.
+        let state = if paused { Some(tx.paused.to_string()) } else { tasks::next().map(|(name, t)| tx.next.replace("{when}", &when(t)).replace("{name}", &name.replace('&', "&&"))) };
+        if let Some(state) = state {
+            menu.append(&MenuItem::with_id(app, "state", state, false, None::<&str>)?)?;
+        }
+        menu.append(&MenuItem::with_id(app, "pause", if paused { tx.resume } else { tx.pause }, true, None::<&str>)?)?;
+        menu.append(&PredefinedMenuItem::separator(app)?)?;
+    }
+    menu.append(&MenuItem::with_id(app, "quit", if tasks { tx.quit_tasks } else { tx.quit }, true, None::<&str>)?)?;
+    Ok(menu)
+}
+
+/// Icône à jour : créée, retirée ou menu refait selon les tâches.
+pub fn refresh(app: &AppHandle) {
+    let result = match (app.tray_by_id(ICON), MINIMIZED.load(Relaxed) || tasks::any_enabled()) {
+        (Some(_), false) => {
+            app.remove_tray_by_id(ICON);
+            Ok(())
+        }
+        (Some(tray), true) => menu(app).and_then(|m| tray.set_menu(Some(m))),
+        (None, true) => create(app),
+        (None, false) => Ok(()),
+    };
+    if let Err(e) = result {
+        eprintln!("tray: {e}");
+    }
+}
+
+fn create(app: &AppHandle) -> tauri::Result<()> {
+    let mut tray = TrayIconBuilder::with_id(ICON)
         .tooltip("Kleaner")
-        .menu(&menu)
+        .menu(&menu(app)?)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, e| match e.id().as_ref() {
             "open" => show(app),
             "quit" => app.exit(0),
+            "pause" => {
+                let _ = tasks::pause(app, !tasks::paused());
+            }
             _ => {}
         })
         .on_tray_icon_event(|tray, e| {
@@ -114,47 +234,62 @@ pub fn start(app: &AppHandle) -> tauri::Result<()> {
         tray = tray.icon(icon.clone());
     }
     tray.build(app)?;
+    static WATCH: Once = Once::new();
+    WATCH.call_once(|| watch(app.clone()));
+    Ok(())
+}
 
-    // Fermer la fenêtre la range près de l'horloge ; « Quitter » ferme Kleaner.
-    if let Some(w) = app.get_webview_window("main") {
-        let _ = w.hide();
-        let hidden = w.clone();
-        w.on_window_event(move |e| {
-            if let WindowEvent::CloseRequested { api, .. } = e {
-                api.prevent_close();
-                let _ = hidden.hide();
-            }
-        });
-    }
+/// Ce qu'une notification de tâche annonce.
+pub enum TaskNews {
+    Freed(u64),
+    Nothing,
+    Failed,
+    Off,
+}
 
-    let app = app.clone();
+pub fn notify_task(app: &AppHandle, name: &str, news: TaskNews) {
+    let tx = texts();
+    let body = match news {
+        TaskNews::Freed(bytes) => tx.freed.replace("{size}", &gib(bytes)),
+        TaskNews::Nothing => tx.nothing.into(),
+        TaskNews::Failed => tx.failed.into(),
+        TaskNews::Off => tx.off.into(),
+    };
+    let _ = app.notification().builder().title(tx.task.replace("{name}", name)).body(body).show();
+}
+
+/// Rappels, tant que Kleaner est près de l'horloge.
+fn watch(app: AppHandle) {
     std::thread::spawn(move || {
+        let tx = texts();
         let mut last: HashMap<String, Instant> = HashMap::new();
         loop {
-            for d in scan::drives().into_iter().filter(|d| d.kind == DriveKind::Fixed && almost_full(d.free, d.total)) {
-                if last.get(&d.root).is_some_and(|t| t.elapsed() < REMIND_AGAIN) {
-                    continue;
+            // Plus d'icône (dernière tâche coupée) : plus de rappel.
+            if app.tray_by_id(ICON).is_some() {
+                for d in scan::drives().into_iter().filter(|d| d.kind == DriveKind::Fixed && almost_full(d.free, d.total)) {
+                    if last.get(&d.root).is_some_and(|t| t.elapsed() < REMIND_AGAIN) {
+                        continue;
+                    }
+                    last.insert(d.root.clone(), Instant::now());
+                    let body = tx.body.replace("{drive}", d.root.trim_end_matches('\\')).replace("{free}", &gib(d.free));
+                    let _ = app.notification().builder().title(tx.title).body(body).show();
                 }
-                last.insert(d.root.clone(), Instant::now());
-                let body = tx.body.replace("{drive}", d.root.trim_end_matches('\\')).replace("{free}", &gib(d.free));
-                let _ = app.notification().builder().title(tx.title).body(body).show();
             }
             std::thread::sleep(CHECK_EVERY);
             // Après la première attente : pas de rappel dès l'ouverture de session.
             let dir = crate::journal::data_dir();
             let file = dir.join("reminder");
-            if reminder_enabled() && monthly_due(&file) {
+            if app.tray_by_id(ICON).is_some() && reminder_enabled() && monthly_due(&file) {
                 let bytes = safe_bytes();
                 // Daté même sous le seuil : on ne réestime pas toutes les 30 min.
                 let _ = std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&file, b""));
                 if bytes >= WORTH_IT {
-                    let body = tx.safe_body.replace("{size}", &gib(bytes));
+                    let body = if tasks::any_enabled() { tx.safe_body_tasks } else { tx.safe_body }.replace("{size}", &gib(bytes));
                     let _ = app.notification().builder().title(tx.safe_title).body(body).show();
                 }
             }
         }
     });
-    Ok(())
 }
 
 #[cfg(test)]

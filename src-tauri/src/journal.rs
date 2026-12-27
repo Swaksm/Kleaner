@@ -23,6 +23,9 @@ pub struct Entry {
     pub error: Option<String>,
     /// Sortie d'une commande Windows (DISM, powercfg…).
     pub output: Option<String>,
+    /// Tâche automatique qui a lancé l'action (absent : l'utilisateur).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub task: Option<String>,
 }
 
 impl Entry {
