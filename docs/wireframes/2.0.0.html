@@ -104,8 +104,8 @@ const NAV = () => [
 ];
 const name = (id) => NAV().find((n) => n && n[0] === id)[1];
 const TABS = () => ({
-  files: [T("Vue d'ensemble", "Overview", "Übersicht", "Обзор"), T("Photos & vidéos", "Photos & videos", "Fotos & Videos", "Фото и видео"), T("Doublons", "Duplicates", "Duplikate", "Дубликаты"), T("Cloud", "Cloud", "Cloud", "Облако")],
-  cleanup: [T("Vue d'ensemble", "Overview", "Übersicht", "Обзор"), T("Conseils", "Tips", "Tipps", "Советы"), T("Vieux projets", "Old projects", "Alte Projekte", "Старые проекты"), T("Raccourcis cassés", "Broken shortcuts", "Defekte Verknüpfungen", "Нерабочие ярлыки")],
+  files: [T("Vue d'ensemble", "Overview", "Übersicht", "Обзор"), T("Photos & vidéos", "Photos & videos", "Fotos & Videos", "Фото и видео"), T("Cloud", "Cloud", "Cloud", "Облако")],
+  cleanup: [T("Vue d'ensemble", "Overview", "Übersicht", "Обзор"), T("Doublons", "Duplicates", "Duplikate", "Дубликаты"), T("Conseils", "Tips", "Tipps", "Советы"), T("Vieux projets", "Old projects", "Alte Projekte", "Старые проекты"), T("Raccourcis cassés", "Broken shortcuts", "Defekte Verknüpfungen", "Нерабочие ярлыки")],
   pc: [T("Programmes", "Programs", "Programme", "Программы"), T("Démarrage", "Startup", "Autostart", "Автозагрузка"), T("Santé et sécurité", "Health & security", "Zustand & Sicherheit", "Состояние ПК"), T("Mises à jour et pilotes", "Updates & drivers", "Updates & Treiber", "Обновления")],
 });
 // Textes utilisés à plusieurs endroits.
@@ -143,9 +143,9 @@ const PAGES = {
         <div class="row">${go("cleanup/0", T("Nettoyer sans risque", "Clean risk-free", "Risikofrei bereinigen", "Очистить без риска"), "b main")}${go("!scan", T("Analyser à nouveau", "Scan again", "Erneut analysieren", "Повторить анализ"), "link")}</div>
         <h2>${T("À regarder aussi", "Also worth a look")}</h2>${list(
           li(T("Plus gros fichiers et dossiers", "Biggest files and folders"), T("ce que chacun est, et ce qui casse sans lui", "what each one is, and what breaks without it"), "", go("files/0", W.see())),
-          li(TABS().files[2], "", GB("3,1"), go("files/2", W.see())),
+          li(TABS().cleanup[1], "", GB("3,1"), go("cleanup/1", W.see())),
           li(T("Restes de programmes désinstallés", "Leftovers of uninstalled programs"), "", GB("8,7"), go("pc/0", W.see())),
-          li(TABS().cleanup[2], "", GB("9,5"), go("cleanup/2", W.see())),
+          li(TABS().cleanup[3], "", GB("9,5"), go("cleanup/3", W.see())),
         )}`,
     }[S.scan]();
     const auto = S.tasks
@@ -163,7 +163,6 @@ const PAGES = {
         li("data.bin", T("Inconnu · Proposer une règle", "Unknown · Propose a rule"), GB("1,8"), off(W.open())),
       )}`,
       () => `<div class="row"><input type="search" aria-label="${T("Chercher un nom ou un dossier", "Search a name or folder")}" placeholder="${T("Chercher un nom ou un dossier", "Search a name or folder")}"><select aria-label="${T("Date", "Date")}"><option>${T("Toutes les dates", "Any date")}</option></select></div><br><div class="cols"><div class="ph">IMG_2041.jpg</div><div class="ph">Holiday.mp4</div><div class="ph">IMG_1987.jpg</div></div>${go("!none", W.bin(), "b main")}`,
-      () => `<p>${T("Une copie reste toujours.", "One copy always stays.")}</p>${list(tick("report (1).pdf", "Documents · Downloads", MB(12), true), tick("IMG_2041 - Copy.jpg", "Pictures · Desktop", MB(8), true))}${go("!none", W.bin(), "b main")}`,
       () => `<p>${T("Les fichiers restent en ligne, ils quittent seulement ce PC.", "Files stay online, they only leave this PC.")}</p>${list(tick("OneDrive\\Photos 2022", T("pas ouvert depuis 1 an", "not opened for 1 year"), GB("6,2"), false))}${go("!none", T("Libérer de l'espace", "Free up space", "Speicherplatz freigeben", "Освободить место"), "b main")}`,
     ][S.tab.files]();
   },
@@ -178,6 +177,7 @@ const PAGES = {
         fold(T("Catalogue communautaire", "Community catalog", "Community-Katalog", "Каталог сообщества"), GB("0,3")),
         fold(T("Nettoyages lourds", "Heavy cleanups", "Große Bereinigungen", "Глубокая очистка"), ""),
       )}${go("new/1", T("Faire ce nettoyage automatiquement", "Do this cleanup automatically", "Diese Bereinigung automatisch ausführen", "Выполнять эту очистку автоматически"), "link")}`,
+      () => `<p>${T("Une copie reste toujours.", "One copy always stays.")}</p>${list(tick("report (1).pdf", "Documents · Downloads", MB(12), true), tick("IMG_2041 - Copy.jpg", "Pictures · Desktop", MB(8), true))}${go("!none", W.bin(), "b main")}`,
       () => `${list(tick("setup-game.exe", T("installeur de plus de 30 jours", "installer older than 30 days"), MB(640), false), li("Big Game", T("pas lancé depuis 6 mois", "not played for 6 months"), GB("38,4"), off(W.uninstall())))}${go("!none", W.bin(), "b main")}`,
       () => `${list(tick("old-site\\node_modules", T("pas touché depuis 14 mois · npm install le recrée", "untouched for 14 months · npm install rebuilds it"), GB("1,1"), false))}${go("!none", T("Supprimer les dossiers cochés", "Delete ticked folders", "Angehakte Ordner löschen", "Удалить отмеченные папки"), "b main")}`,
       () => `${list(tick("Old game.lnk", `D:\\Games\\game.exe ${T("introuvable", "not found")}`, "", false))}${go("!none", W.bin(), "b main")}`,
