@@ -157,8 +157,8 @@ try {
   });
 
   await step("restes de programmes : recherche", async () => {
-    await sees("details.fold summary");
-    await quiet(120_000);
+    // Long sur les machines de GitHub : Kleaner y mesure en même temps des dizaines de Go d'outils.
+    await until("pas de résultat", () => ui.run(`${find("details.fold summary", "Leftovers")}.some((e) => /\\d found/.test(e.textContent))`), 400_000);
   });
 
   await step("nettoyage : estimations et simulation", async () => {
@@ -193,7 +193,7 @@ try {
   if (destructive) {
     await step("visionneuse : la photo de test s'affiche", async () => {
       await nav("files", "media");
-      await click("button", "Photos");
+      await click(".content button", "Photos ·");
       await until("photo de test absente", () => ui.run(`${find(".tile-open")}.some((e) => e.outerHTML.includes("e2e"))`));
       await ui.run(`${find(".tile-open")}.find((e) => e.outerHTML.includes("e2e")).click()`);
       await until("image non chargée", () => ui.run(`(document.querySelector("dialog[open] .viewer-stage img")?.naturalWidth ?? 0) > 0`));
