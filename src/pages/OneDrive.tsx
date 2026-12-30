@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { Card } from "../components/Card";
+import { FileName } from "../components/FileName";
+import { Intro } from "../components/Intro";
+import { ListBar } from "../components/ListBar";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { SortHeader } from "../components/SortHeader";
 import { StatusPill } from "../components/StatusPill";
@@ -53,36 +56,25 @@ export function OneDrive() {
   return (
     <>
       <Card>
-        <p>{t("onedrive.intro")}</p>
-        <div className="row">
-          <button className="btn" onClick={() => setSelected(new Set(shown.filter((f) => !f.pinned).map((f) => f.path)))}>
-            {t("media.selectVisible")}
-          </button>
-          <button className="btn" disabled={selected.size === 0} onClick={() => setSelected(new Set())}>
-            {t("cleanup.selectNone")}
-          </button>
-          <button className="btn btn-primary" disabled={chosen.length === 0} onClick={() => setConfirm(true)}>
-            {t("onedrive.free")}
-          </button>
-          <span className="muted">
-            {chosen.length} · <span className="num">{formatBytes(sum(chosen), lang)}</span>
-            {files && ` / ${formatBytes(sum(files), lang)}`}
-          </span>
-          <button className="btn" onClick={load}>
-            {t("cleanup.refresh")}
-          </button>
-        </div>
+        <Intro short={t("onedrive.short")} more={t("onedrive.intro")} />
+        <ListBar
+          action={t("onedrive.free")}
+          count={chosen.length}
+          detail={formatBytes(sum(chosen), lang)}
+          empty={!files?.length}
+          none={files?.length === 0 && t("onedrive.none")}
+          busy={!files && t("cleanup.estimating")}
+          onAction={() => setConfirm(true)}
+          onAll={() => setSelected(new Set(shown.filter((f) => !f.pinned).map((f) => f.path)))}
+          onNone={() => setSelected(new Set())}
+          again={t("cleanup.refresh")}
+          onAgain={load}
+        />
         {message && <StatusPill status={message.status}>{message.text}</StatusPill>}
       </Card>
 
-      <Card>
-        {!files ? (
-          <span className="loading" role="status">
-            <span className="spinner" aria-hidden /> {t("cleanup.estimating")}
-          </span>
-        ) : files.length === 0 ? (
-          <p className="muted">{t("onedrive.none")}</p>
-        ) : (
+      {files && files.length > 0 && (
+        <Card>
           <ul className="items grid-4">
             <SortHeader
               cells={[
@@ -96,13 +88,9 @@ export function OneDrive() {
             />
             {shown.map((f) => (
               <li key={f.path}>
-                <label className="check path" title={f.pinned ? t("onedrive.pinned") : f.path}>
+                <label className="check" title={f.pinned ? t("onedrive.pinned") : f.path}>
                   <input type="checkbox" checked={selected.has(f.path)} onChange={() => toggle(f.path)} />
-                  <span>
-                    {f.path}
-                    {f.provider !== "OneDrive" && <span className="muted small"> · {f.provider}</span>}
-                    {f.pinned && <span className="muted small"> · {t("onedrive.pinnedShort")}</span>}
-                  </span>
+                  <FileName path={f.path} note={[f.provider !== "OneDrive" && f.provider, f.pinned && t("onedrive.pinnedShort")].filter(Boolean).join(" · ")} />
                 </label>
                 <span className="muted small">{formatDay(f.modified, lang)}</span>
                 <span className="num end">{formatBytes(f.size, lang)}</span>
@@ -112,8 +100,8 @@ export function OneDrive() {
               </li>
             ))}
           </ul>
-        )}
-      </Card>
+        </Card>
+      )}
 
       <ConfirmDialog
         open={confirm}

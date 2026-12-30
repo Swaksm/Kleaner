@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useT } from "../i18n/useT";
 import { findGhosts, removeGhosts, type Ghost } from "../lib/api";
 import { Card } from "./Card";
+import { Intro } from "./Intro";
+import { ListBar } from "./ListBar";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { StatusPill } from "./StatusPill";
 
@@ -57,37 +59,30 @@ export function Ghosts({ onChange }: { onChange: () => void }) {
   }
 
   return (
-    <Card title={t("ghosts.title")} fold={{ id: "ghosts", summary: running && !list ? t("fold.searching") : list ? t("fold.found").replace("{n}", String(list.length)) : null }}>
-      <p>{t("ghosts.intro")}</p>
-      <div className="row">
-        <button className="btn btn-primary" disabled={running} onClick={search}>
-          {list ? t("dups.again") : t("ghosts.search")}
-        </button>
-        {list && list.length > 0 && (
-          <>
-            <button className="btn" onClick={() => setSelected(new Set(list.map((g) => g.id)))}>
-              {t("media.selectVisible")}
-            </button>
-            <button className="btn" disabled={selected.size === 0} onClick={() => setSelected(new Set())}>
-              {t("cleanup.selectNone")}
-            </button>
-            <button className="btn" disabled={chosen.length === 0} onClick={() => setConfirm(true)}>
-              {t("ghosts.remove")} ({chosen.length})
-            </button>
-          </>
-        )}
-      </div>
+    <Card title={t("ghosts.title")} fold={{ id: "ghosts", summary: running && !list ? t("fold.searching") : list ? (list.length === 0 ? t("fold.none") : t("fold.found").replace("{n}", String(list.length))) : null }}>
+      <Intro short={t("ghosts.short")} more={t("ghosts.intro")} />
+      <ListBar
+        action={t("ghosts.remove")}
+        count={chosen.length}
+        empty={!list?.length}
+        none={list?.length === 0 && t("ghosts.none")}
+        busy={running && t("fold.searching")}
+        onAction={() => setConfirm(true)}
+        onAll={() => setSelected(new Set(list?.map((g) => g.id)))}
+        onNone={() => setSelected(new Set())}
+        again={list ? t("dups.again") : t("ghosts.search")}
+        onAgain={search}
+      />
       {message && <StatusPill status={message.status}>{message.text}</StatusPill>}
-      {list && list.length === 0 && <p className="muted">{t("ghosts.none")}</p>}
       {list && list.length > 0 && (
         <ul className="items grid-ghosts">
           {list.map((g) => (
             <li key={g.id}>
-              <label className="check path" title={g.command}>
+              <label className="check" title={g.command}>
                 <input type="checkbox" checked={selected.has(g.id)} onChange={() => toggle(g.id)} />
-                <span>
-                  {g.name}
-                  <span className="block muted small">{g.command}</span>
+                <span className="file">
+                  <strong>{g.name}</strong>
+                  <span className="muted path small">{g.command}</span>
                 </span>
               </label>
               <span className="muted small">{g.publisher || "—"}</span>

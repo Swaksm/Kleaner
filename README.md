@@ -114,7 +114,7 @@ Files sent to the Recycle Bin can be restored from the Log until you empty it. D
 
 ### Does Kleaner run in the background or clean automatically?
 
-Only if you ask for it. You can create cleanup tasks (every week, at a fixed time, or when an app closes): each one shows what it would delete before you turn it on, and heavy cleanups are never allowed. Without a task, Kleaner cleans nothing by itself. Starting with Windows is optional: an icon near the clock runs your tasks and warns you when a drive is almost full.
+Only if you ask for it. You can create cleanup tasks (every week, at a fixed time, or when an app closes): each one shows what it would delete before you turn it on, and heavy cleanups are never allowed. Without a task, Kleaner cleans nothing by itself. Tasks only run while Kleaner is running, so it can start by itself with Windows if you want: no window, in the background. It also warns you when a drive is almost full.
 
 ### Does it work on Windows 7, 8, macOS or Linux?
 

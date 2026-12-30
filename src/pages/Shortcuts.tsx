@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { Card } from "../components/Card";
+import { FileName } from "../components/FileName";
+import { Intro } from "../components/Intro";
+import { ListBar } from "../components/ListBar";
 import { EmptyBin } from "../components/EmptyBin";
 import { StatusPill } from "../components/StatusPill";
 import { TrashConfirm } from "../components/TrashConfirm";
@@ -67,31 +70,21 @@ export function Shortcuts() {
   return (
     <>
       <Card>
-        <p>{t("shortcuts.intro")}</p>
-        <div className="row">
-          <button className="btn btn-primary" disabled={running} onClick={search}>
-            {list ? t("dups.again") : t("shortcuts.search")}
-          </button>
-          {running && (
-            <span className="loading" role="status">
-              <span className="spinner" aria-hidden /> {t("shortcuts.searching")}
-            </span>
-          )}
-          {list && list.length > 0 && (
-            <>
-              <button className="btn" onClick={() => setSelected(new Set(list.filter(usable).map((s) => s.path)))}>
-                {t("media.selectVisible")}
-              </button>
-              <button className="btn" disabled={chosen.length === 0} onClick={() => setConfirming(chosen)}>
-                {t("trash.button")}
-              </button>
-              <span className="muted">{chosen.length}</span>
-            </>
-          )}
-        </div>
+        <Intro short={t("shortcuts.short")} more={t("shortcuts.intro")} />
+        <ListBar
+          action={t("trash.button")}
+          count={chosen.length}
+          empty={!list?.length}
+          none={list?.length === 0 && t("shortcuts.none")}
+          busy={running && t("shortcuts.searching")}
+          onAction={() => setConfirming(chosen)}
+          onAll={() => setSelected(new Set(list?.filter(usable).map((s) => s.path)))}
+          onNone={() => setSelected(new Set())}
+          again={list ? t("dups.again") : t("shortcuts.search")}
+          onAgain={search}
+        />
         {message && <StatusPill status={message.status}>{message.text}</StatusPill>}
         {message?.bin && <EmptyBin />}
-        {list && list.length === 0 && <p className="muted">{t("shortcuts.none")}</p>}
       </Card>
 
       {list && list.length > 0 && (
@@ -99,14 +92,13 @@ export function Shortcuts() {
           <ul className="items grid-shortcuts">
             {list.map((s) => (
               <li key={s.path}>
-                <label className="check path" title={usable(s) ? s.path : t("shortcuts.adminOnly")}>
+                <label className="check" title={usable(s) ? s.path : t("shortcuts.adminOnly")}>
                   <input type="checkbox" checked={selected.has(s.path)} disabled={!usable(s)} onChange={() => toggle(s.path)} />
-                  <span>
-                    {s.path}
-                    <span className="block muted small">
+                  <FileName path={s.path}>
+                    <span className="muted path small">
                       {t("shortcuts.target")} {s.target}
                     </span>
-                  </span>
+                  </FileName>
                 </label>
                 <span className="muted small">{t(`shortcuts.place.${s.place}` as Key)}</span>
                 <span className="muted small">{formatDay(s.modified, lang)}</span>

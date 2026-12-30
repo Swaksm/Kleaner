@@ -114,7 +114,7 @@ Les fichiers envoyés à la Corbeille se restaurent depuis le Journal tant que t
 
 ### Kleaner tourne-t-il en arrière-plan ou nettoie-t-il tout seul ?
 
-Seulement si tu le demandes. Tu peux créer des tâches de nettoyage (chaque semaine, à heure fixe, ou quand une appli se ferme) : chacune montre ce qu'elle supprimerait avant que tu l'actives, et les nettoyages lourds y sont interdits. Sans tâche, Kleaner ne nettoie rien tout seul. Le démarrage avec Windows est facultatif : une icône près de l'horloge lance tes tâches et prévient quand un disque est presque plein.
+Seulement si tu le demandes. Tu peux créer des tâches de nettoyage (chaque semaine, à heure fixe, ou quand une appli se ferme) : chacune montre ce qu'elle supprimerait avant que tu l'actives, et les nettoyages lourds y sont interdits. Sans tâche, Kleaner ne nettoie rien tout seul. Les tâches tournent seulement si Kleaner est lancé : il peut donc démarrer tout seul avec Windows si tu veux, sans fenêtre, en arrière-plan. Il prévient aussi quand un disque est presque plein.
 
 ### Marche-t-il sous Windows 7, 8, macOS ou Linux ?
 

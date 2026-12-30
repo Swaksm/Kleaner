@@ -1,6 +1,9 @@
 import { EmptyBin } from "../components/EmptyBin";
 import { useEffect, useState } from "react";
 import { Card } from "../components/Card";
+import { FileName } from "../components/FileName";
+import { ListBar } from "../components/ListBar";
+import { Intro } from "../components/Intro";
 import { StatusPill } from "../components/StatusPill";
 import { TrashConfirm } from "../components/TrashConfirm";
 import { useT } from "../i18n/useT";
@@ -102,9 +105,9 @@ export function Duplicates() {
   return (
     <>
       <Card>
-        <p>{t("dups.intro")}</p>
+        <Intro short={t("dups.short")} more={t("dups.intro")} />
         <div className="row">
-          <button className="btn btn-primary" disabled={running} onClick={search}>
+          <button className={groups ? "btn" : "btn btn-primary"} disabled={running} onClick={search}>
             {groups ? t("dups.again") : t("dups.search")}
           </button>
           {running && (
@@ -135,20 +138,16 @@ export function Duplicates() {
             <p>{t("dups.none")}</p>
           ) : (
             <>
-              <div className="row">
-                <button className="btn" onClick={keepOldest}>
-                  {t("dups.keepOldest")}
-                </button>
-                <button className="btn" disabled={selected.size === 0} onClick={() => setSelected(new Set())}>
-                  {t("cleanup.selectNone")}
-                </button>
-                <button className="btn btn-primary" disabled={chosen.length === 0} onClick={() => setConfirming(chosen)}>
-                  {t("trash.button")}
-                </button>
-                <span className="muted">
-                  {chosen.length} · <span className="num">{formatBytes(chosen.reduce((s, f) => s + f.size, 0), lang)}</span>
-                </span>
-              </div>
+              <ListBar
+                action={t("trash.button")}
+                count={chosen.length}
+                detail={formatBytes(chosen.reduce((s, f) => s + f.size, 0), lang)}
+                empty={false}
+                onAction={() => setConfirming(chosen)}
+                onAll={keepOldest}
+                allLabel={t("dups.keepOldest")}
+                onNone={() => setSelected(new Set())}
+              />
               <div className="dup-groups">
                 {groups.map((g) => (
                   <div key={g.files[0].path} className="dup-group">
@@ -163,9 +162,9 @@ export function Duplicates() {
                         const lastLeft = !selected.has(f.path) && g.files.filter((x) => !selected.has(x.path)).length === 1;
                         return (
                           <li key={f.path}>
-                            <label className="check path" title={lastLeft ? t("dups.lastCopy") : f.path}>
+                            <label className="check" title={lastLeft ? t("dups.lastCopy") : f.path}>
                               <input type="checkbox" checked={selected.has(f.path)} disabled={lastLeft} onChange={() => toggle(g, f.path)} />
-                              <span>{f.path}</span>
+                              <FileName path={f.path} />
                             </label>
                             <span className="muted small">{formatDay(f.modified, lang)}</span>
                             <button className="btn btn-small" onClick={() => revealInExplorer(f.path)}>

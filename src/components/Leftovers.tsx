@@ -4,6 +4,9 @@ import { useT, type Key } from "../i18n/useT";
 import { findLeftovers, revealInExplorer, trashLeftovers, type Leftover } from "../lib/api";
 import { formatBytes, formatDay } from "../lib/format";
 import { Card } from "./Card";
+import { FileName } from "./FileName";
+import { Intro } from "./Intro";
+import { ListBar } from "./ListBar";
 import { StatusPill } from "./StatusPill";
 import { TrashConfirm } from "./TrashConfirm";
 
@@ -74,56 +77,41 @@ export function Leftovers({ program, reveal }: { program?: { name: string; list:
   return (
     <Card
       title={program ? t("leftovers.forTitle").replace("{name}", program.name) : t("leftovers.title")}
-      fold={program ? undefined : { id: "leftovers", reveal, summary: running && !list ? t("fold.searching") : list && `${t("fold.found").replace("{n}", String(list.length))} · ${formatBytes(total(list), lang)}` }}
+      fold={program ? undefined : { id: "leftovers", reveal, summary: running && !list ? t("fold.searching") : list && (list.length === 0 ? t("fold.none") : `${t("fold.found").replace("{n}", String(list.length))} · ${formatBytes(total(list), lang)}`) }}
     >
-      <p>{program ? t("leftovers.forIntro").replace("{name}", program.name) : t("leftovers.intro")}</p>
-      <div className="row">
-        {!program && (
-          <button className="btn btn-primary" disabled={running} onClick={search}>
-            {list ? t("dups.again") : t("leftovers.search")}
-          </button>
-        )}
-        {running && (
-          <span className="loading" role="status">
-            <span className="spinner" aria-hidden /> {t("leftovers.searching")}
-          </span>
-        )}
-        {list && list.length > 0 && (
-          <>
-            <button className="btn" onClick={() => setSelected(new Set(list.filter((l) => l.trashable).map((l) => l.path)))}>
-              {t("media.selectVisible")}
-            </button>
-            <button className="btn" disabled={selected.size === 0} onClick={() => setSelected(new Set())}>
-              {t("cleanup.selectNone")}
-            </button>
-            <button className={program ? "btn btn-primary" : "btn"} disabled={chosen.length === 0} onClick={() => setConfirming(chosen)}>
-              {t("trash.button")}
-            </button>
-            <span className="muted">
-              {chosen.length} · <span className="num">{formatBytes(total(chosen), lang)}</span> / {formatBytes(total(list), lang)}
-            </span>
-          </>
-        )}
-      </div>
+      {program ? (
+        <p>{t("leftovers.forIntro").replace("{name}", program.name)}</p>
+      ) : (
+        <Intro short={t("leftovers.short")} more={`${t("leftovers.intro")} ${t("leftovers.warning")}`} />
+      )}
+      <ListBar
+        action={t("trash.button")}
+        count={chosen.length}
+        detail={formatBytes(total(chosen), lang)}
+        empty={!list?.length}
+        none={list?.length === 0 && t("leftovers.none")}
+        busy={running && t("leftovers.searching")}
+        onAction={() => setConfirming(chosen)}
+        onAll={() => setSelected(new Set(list?.filter((l) => l.trashable).map((l) => l.path)))}
+        onNone={() => setSelected(new Set())}
+        again={list ? t("dups.again") : t("leftovers.search")}
+        onAgain={program ? undefined : search}
+      />
       {message && <StatusPill status={message.status}>{message.text}</StatusPill>}
       {message?.bin && <EmptyBin />}
-      {list && list.length === 0 && <p className="muted">{t("leftovers.none")}</p>}
       {list && list.length > 0 && (
-        <>
-          <p className="muted small">{t("leftovers.warning")}</p>
-          <ul className="items grid-leftovers">
+        <ul className="items grid-leftovers">
             {list.map((l) => (
               <li key={l.path}>
-                <label className="check path" title={l.trashable ? l.path : t("leftovers.adminOnly")}>
+                <label className="check" title={l.trashable ? l.path : t("leftovers.adminOnly")}>
                   <input type="checkbox" checked={selected.has(l.path)} disabled={!l.trashable} onChange={() => toggle(l.path)} />
-                  <span>
-                    {l.path}
+                  <FileName path={l.path}>
                     {l.warning && (
                       <span className="block small">
                         <StatusPill status="warn">{t(`leftovers.warn.${l.warning}` as Key)}</StatusPill>
                       </span>
                     )}
-                  </span>
+                  </FileName>
                 </label>
                 <span className="muted small">{t(`leftovers.place.${l.place}` as Key)}</span>
                 <span className="muted small" title={t("leftovers.lastChange")}>
@@ -136,7 +124,6 @@ export function Leftovers({ program, reveal }: { program?: { name: string; list:
               </li>
             ))}
           </ul>
-        </>
       )}
       <TrashConfirm
         items={confirming.map((l) => ({ path: l.path, size: l.size, modified: l.modified }))}

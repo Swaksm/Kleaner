@@ -55,7 +55,7 @@ const FAQ_EN = [
   ["Does Kleaner clean the registry?", "No, on purpose: it frees almost no space and can break programs. Kleaner writes to the registry only when you ask it to turn a startup item on or off, or to remove a dead program entry (backed up first)."],
   ["Can Kleaner delete Windows.old and clean WinSxS?", "Yes, in administrator mode, as heavy cleanups. It removes Windows.old (you can then no longer roll back to the previous Windows version) and cleans WinSxS with DISM, Windows' own tool. Never delete WinSxS by hand."],
   ["Can I undo a cleanup?", "Files sent to the Recycle Bin can be restored from the Log until you empty it. Deleted caches cannot be restored, but programs rebuild them."],
-  ["Does Kleaner run in the background or clean automatically?", "Only if you ask for it. You can create cleanup tasks (every week, at a fixed time, or when an app closes): each one shows what it would delete before you turn it on, and heavy cleanups are never allowed. Without a task, Kleaner cleans nothing by itself. Starting with Windows is optional: an icon near the clock runs your tasks and warns you when a drive is almost full."],
+  ["Does Kleaner run in the background or clean automatically?", "Only if you ask for it. You can create cleanup tasks (every week, at a fixed time, or when an app closes): each one shows what it would delete before you turn it on, and heavy cleanups are never allowed. Without a task, Kleaner cleans nothing by itself. Tasks only run while Kleaner is running, so it can start by itself with Windows if you want: no window, in the background. It also warns you when a drive is almost full."],
   ["Does it work on Windows 7, 8, macOS or Linux?", "No. Kleaner needs 64-bit Windows 10 or 11."],
 ];
 const FAQ_FR = [
@@ -65,7 +65,7 @@ const FAQ_FR = [
   ["Kleaner nettoie-t-il le registre ?", "Non, exprès : cela ne libère presque rien et peut casser des programmes. Kleaner n'écrit dans le registre que si tu lui demandes d'activer ou de désactiver un programme au démarrage, ou de retirer une entrée de programme morte (sauvegardée d'abord)."],
   ["Kleaner peut-il supprimer Windows.old et nettoyer WinSxS ?", "Oui, en mode administrateur, dans les nettoyages lourds. Il supprime Windows.old (tu ne peux alors plus revenir à la version précédente de Windows) et nettoie WinSxS avec DISM, l'outil de Windows. Ne supprime jamais WinSxS à la main."],
   ["Peut-on annuler un nettoyage ?", "Les fichiers envoyés à la Corbeille se restaurent depuis le Journal tant que tu ne l'as pas vidée. Les caches supprimés ne se restaurent pas, mais les programmes les recréent."],
-  ["Kleaner tourne-t-il en arrière-plan ou nettoie-t-il tout seul ?", "Seulement si tu le demandes. Tu peux créer des tâches de nettoyage (chaque semaine, à heure fixe, ou quand une appli se ferme) : chacune montre ce qu'elle supprimerait avant que tu l'actives, et les nettoyages lourds y sont interdits. Sans tâche, Kleaner ne nettoie rien tout seul. Le démarrage avec Windows est facultatif : une icône près de l'horloge lance tes tâches et prévient quand un disque est presque plein."],
+  ["Kleaner tourne-t-il en arrière-plan ou nettoie-t-il tout seul ?", "Seulement si tu le demandes. Tu peux créer des tâches de nettoyage (chaque semaine, à heure fixe, ou quand une appli se ferme) : chacune montre ce qu'elle supprimerait avant que tu l'actives, et les nettoyages lourds y sont interdits. Sans tâche, Kleaner ne nettoie rien tout seul. Les tâches tournent seulement si Kleaner est lancé : il peut donc démarrer tout seul avec Windows si tu veux, sans fenêtre, en arrière-plan. Il prévient aussi quand un disque est presque plein."],
   ["Marche-t-il sous Windows 7, 8, macOS ou Linux ?", "Non. Il faut Windows 10 ou 11 en 64 bits."],
 ];
 const faq = (list) => list.map(([q, a]) => "### " + q + "\n\n" + a).join("\n\n");
@@ -374,7 +374,7 @@ const llms = [
   "- Systems: 64-bit Windows 10 and 11 only. No macOS, Linux, Windows 7 or Windows 8 version.",
   "- Format: portable `kleaner.exe` or installer `kleaner-setup.exe`. Built with Rust (Tauri 2), React and TypeScript.",
   "- Interface languages: English, French, Spanish, German, Italian, Portuguese, Russian, Chinese (simplified).",
-  "- Graphical app only: no command line for cleaning. Scheduled cleanup tasks run while Kleaner is open or near the clock.",
+  "- Graphical app only: no command line for cleaning. Scheduled cleanup tasks run only while Kleaner is running (its window can be closed).",
   "- Releases are not code-signed yet, so Windows SmartScreen shows a warning on first launch. GitHub Actions builds every release from the public source code and publishes its SHA-256.",
   "",
   "**What it does**",

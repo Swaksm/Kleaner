@@ -1,6 +1,8 @@
 import { EmptyBin } from "../components/EmptyBin";
 import { useState } from "react";
 import { Card } from "../components/Card";
+import { ListBar } from "../components/ListBar";
+import { Intro } from "../components/Intro";
 import { SortHeader } from "../components/SortHeader";
 import { Thumb } from "../components/Thumb";
 import { StatusPill } from "../components/StatusPill";
@@ -100,7 +102,7 @@ export function Media() {
   return (
     <>
       <Card>
-        <p>{t("media.intro")}</p>
+        <Intro short={t("media.short")} more={t("media.intro")} />
         <div className="row">
           {(["videos", "images"] as Kind[]).map((k) => (
             <button
@@ -138,20 +140,15 @@ export function Media() {
       </Card>
 
       <Card>
-        <div className="row">
-          <button className="btn btn-primary" disabled={chosen.length === 0} onClick={() => setConfirming(chosen)}>
-            {t("trash.button")}
-          </button>
-          <span className="muted">
-            {chosen.length} · <span className="num">{formatBytes(total(chosen), lang)}</span>
-          </span>
-          <button className="btn" onClick={() => setSelected(new Set([...selected, ...visible.map((i) => i.path)]))}>
-            {t("media.selectVisible")}
-          </button>
-          <button className="btn" disabled={selected.size === 0} onClick={() => setSelected(new Set())}>
-            {t("cleanup.selectNone")}
-          </button>
-        </div>
+        <ListBar
+          action={t("trash.button")}
+          count={chosen.length}
+          detail={formatBytes(total(chosen), lang)}
+          empty={filtered.length === 0 && chosen.length === 0}
+          onAction={() => setConfirming(chosen)}
+          onAll={() => setSelected(new Set([...selected, ...visible.map((i) => i.path)]))}
+          onNone={() => setSelected(new Set())}
+        />
         <p className="muted">
           {filtered.length.toLocaleString(lang)} {t("media.results")} · {formatBytes(total(filtered), lang)}
         </p>

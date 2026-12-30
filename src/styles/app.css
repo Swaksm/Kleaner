@@ -148,7 +148,7 @@ html.mica .sidebar {
   padding: 20px 24px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
 
 /* Carte repliable : titre + résumé sur une ligne, flèche qui tourne. Fermée : rien que la ligne de titre. */
@@ -160,6 +160,12 @@ html.mica .sidebar {
 }
 .fold[open] {
   padding-bottom: 20px;
+}
+/* Le contenu d'une carte repliable est dans une boîte à part : sans ça, textes et boutons se collent. */
+.fold[open]::details-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 .fold > summary {
   display: flex;
@@ -320,7 +326,48 @@ p { margin: 0; }
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   cursor: pointer;
+}
+
+/* Une phrase, puis le détail sur demande */
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 80ch;
+}
+.more {
+  all: unset;
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.more:hover {
+  text-decoration: underline;
+}
+.more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Barre d'une liste à cocher : l'action à gauche, les outils à droite */
+.list-tools {
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Nom reconnaissable en gras, chemin dessous */
+.file {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.file > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ok { color: var(--ok); }

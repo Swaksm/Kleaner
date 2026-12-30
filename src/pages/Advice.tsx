@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { Card } from "../components/Card";
+import { FileName } from "../components/FileName";
+import { Intro } from "../components/Intro";
+import { ListBar } from "../components/ListBar";
 import { EmptyBin } from "../components/EmptyBin";
 import { StatusPill } from "../components/StatusPill";
 import { TrashConfirm } from "../components/TrashConfirm";
@@ -62,34 +65,22 @@ export function Advice() {
   return (
     <>
       <Card>
-        <p>{t("advice.intro")}</p>
-        <div className="row">
-          <button className="btn btn-primary" disabled={running} onClick={search}>
-            {list ? t("dups.again") : t("advice.search")}
-          </button>
-          {running && (
-            <span className="loading" role="status">
-              <span className="spinner" aria-hidden /> {t("advice.searching")}
-            </span>
-          )}
-          {list && list.some((a) => a.kind !== "game") && (
-            <>
-              <button className="btn" onClick={() => setSelected(new Set(list.filter((a) => a.kind !== "game").map((a) => a.path)))}>
-                {t("media.selectVisible")}
-              </button>
-              <button className="btn" disabled={selected.size === 0} onClick={() => setSelected(new Set())}>
-                {t("cleanup.selectNone")}
-              </button>
-              <button className="btn" disabled={chosen.length === 0} onClick={() => setConfirming(chosen)}>
-                {t("trash.button")}
-              </button>
-              <span className="muted">{chosen.length}</span>
-            </>
-          )}
-        </div>
+        <Intro short={t("advice.short")} more={t("advice.intro")} />
+        <ListBar
+          action={t("trash.button")}
+          count={chosen.length}
+          detail={formatBytes(chosen.reduce((s, a) => s + a.size, 0), lang)}
+          empty={!list?.some((a) => a.kind !== "game")}
+          none={list?.length === 0 && t("advice.none")}
+          busy={running && t("advice.searching")}
+          onAction={() => setConfirming(chosen)}
+          onAll={() => setSelected(new Set(list?.filter((a) => a.kind !== "game").map((a) => a.path)))}
+          onNone={() => setSelected(new Set())}
+          again={list ? t("dups.again") : t("advice.search")}
+          onAgain={search}
+        />
         {message && <StatusPill status={message.status}>{message.text}</StatusPill>}
         {message?.bin && <EmptyBin />}
-        {list && list.length === 0 && <p className="muted">{t("advice.none")}</p>}
       </Card>
 
       {KINDS.map((kind) => {
@@ -109,9 +100,9 @@ export function Advice() {
                       </span>
                     </div>
                   ) : (
-                    <label className="check path" title={a.path}>
+                    <label className="check" title={a.path}>
                       <input type="checkbox" checked={selected.has(a.path)} onChange={() => toggle(a.path)} />
-                      <span>{a.path}</span>
+                      <FileName path={a.path} />
                     </label>
                   )}
                   <span className="num">{formatBytes(a.size, lang)}</span>

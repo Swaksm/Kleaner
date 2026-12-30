@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Go } from "../App";
 import { Card } from "../components/Card";
+import { Intro } from "../components/Intro";
 import { CleanerCard } from "../components/CleanerCard";
 import { CleanupPreview } from "../components/CleanupPreview";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -325,7 +326,7 @@ export function Cleanup({ quick, onQuickDone, go, onAutomate }: { quick: boolean
         const summary = [bytes > 0 && formatBytes(bytes, lang), ticked > 0 && `${ticked} ${t("cleanup.ticked")}`].filter(Boolean).join(" · ");
         return (
           <Card key={g} title={t(`group.${g}` as Key)} fold={{ id: `cleanup-${g}`, summary }}>
-            {g === "community" && <p className="muted">{t("cleanup.communityIntro")}</p>}
+            {g === "community" && <Intro short={t("cleanup.communityShort")} more={t("cleanup.communityIntro")} />}
             {g === "community" && shown.length > 0 && (
               <input className="search" type="search" value={program} placeholder={t("programs.search")} aria-label={t("programs.search")} onChange={(e) => setProgram(e.target.value)} />
             )}

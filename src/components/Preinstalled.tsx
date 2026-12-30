@@ -3,6 +3,8 @@ import { useT, type Key } from "../i18n/useT";
 import { findPreinstalled, openStorePage, removePreinstalled, type PreinstalledApp } from "../lib/api";
 import { formatBytes } from "../lib/format";
 import { Card } from "./Card";
+import { Intro } from "./Intro";
+import { ListBar } from "./ListBar";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { StatusPill } from "./StatusPill";
 
@@ -68,30 +70,29 @@ export function Preinstalled() {
   }
 
   return (
-    <Card title={t("debloat.title")} fold={{ id: "preinstalled", summary: running && !list ? t("fold.searching") : list ? t("fold.found").replace("{n}", String(list.length)) : null }}>
-      <p>{t("debloat.intro")}</p>
-      <div className="row">
-        <button className="btn btn-primary" disabled={running} onClick={search}>
-          {list ? t("dups.again") : t("debloat.search")}
-        </button>
-        {list && list.length > 0 && (
-          <button className="btn" disabled={chosen.length === 0 || running} onClick={() => setConfirm(true)}>
-            {t("debloat.remove")} ({chosen.length})
-          </button>
-        )}
-        {running && <span className="spinner" role="status" aria-label={t("debloat.search")} />}
-      </div>
+    <Card title={t("debloat.title")} fold={{ id: "preinstalled", summary: running && !list ? t("fold.searching") : list ? (list.length === 0 ? t("fold.none") : t("fold.found").replace("{n}", String(list.length))) : null }}>
+      <Intro short={t("debloat.short")} more={t("debloat.intro")} />
+      <ListBar
+        action={t("debloat.remove")}
+        count={chosen.length}
+        empty={!list?.length}
+        none={list?.length === 0 && t("debloat.none")}
+        busy={running && t("fold.searching")}
+        onAction={() => setConfirm(true)}
+        onNone={() => setSelected(new Set())}
+        again={list ? t("dups.again") : t("debloat.search")}
+        onAgain={search}
+      />
       {message && <StatusPill status={message.status}>{message.text}</StatusPill>}
-      {list && list.length === 0 && <p className="muted">{t("debloat.none")}</p>}
       {list && list.length > 0 && (
         <ul className="items grid-preinstalled">
           {list.map((a) => (
             <li key={a.id}>
-              <label className="check path" title={a.id}>
+              <label className="check" title={a.id}>
                 <input type="checkbox" checked={selected.has(a.id)} onChange={() => toggle(a.id)} />
-                <span>
-                  {a.name}
-                  <span className="block muted small">{a.package}</span>
+                <span className="file">
+                  <strong>{a.name}</strong>
+                  <span className="muted path small">{a.package}</span>
                   {a.warn && <span className="block warn small">{t(`debloat.warn.${a.warn}` as Key)}</span>}
                 </span>
               </label>

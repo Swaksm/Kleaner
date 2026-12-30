@@ -87,6 +87,8 @@ Mesures sur la vraie machine : tests `#[ignore]` (`scan::tests::bench`, `catalog
 - **Corbeille** : Windows masque parfois l'extension dans le nom renvoyé, et le crate `trash` restaurait sans extension. `same_item` compare le dossier en forme longue (`RUNNER~1`) et remet le vrai nom.
 - **serde** : PowerShell renvoie du PascalCase, d'où `rename_all(deserialize = "PascalCase")`. Ne pas sérialiser en PascalCase vers l'interface.
 - **TypeScript** cible pré-ES2021 : pas de `replaceAll`.
+- **Fichier à choisir** : `<input type="file">` ne s'ouvre pas dans WebView2 quand Kleaner est admin. Passer par la fenêtre de Windows (`tasks::ask_where`).
+- **Textes d'interface** : une phrase courte (`Intro`), le détail derrière « En savoir plus » ; barre commune des listes à cocher (`ListBar`) ; nom puis chemin (`FileName`). Dire « en arrière-plan », jamais « près de l'horloge ».
 - **Vite** garde parfois un module périmé : redémarrer le serveur de prévisualisation.
 - **Règles proposées** : le verdict « inconnu » a un bouton qui ouvre le formulaire `.github/ISSUE_TEMPLATE/rule-proposal.yml` (chemin sans nom d'utilisateur) ; format des règles dans `docs/rules.md`.
 - **Doublons** : jamais les .dll, .exe ou bases de données (MySQL, Flutter et Riot en double sont normaux).

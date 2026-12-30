@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Card } from "../components/Card";
+import { Intro } from "../components/Intro";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { StatusPill } from "../components/StatusPill";
 import { useT, type Key } from "../i18n/useT";
@@ -47,7 +48,7 @@ export function Startup() {
   return (
     <>
       <Card>
-        <p>{t("startup.intro")}</p>
+        <Intro short={t("startup.short")} more={t("startup.intro")} />
         {view && (
           <div className="row">
             <span className="num big">{items.filter((i) => i.enabled).length}</span>

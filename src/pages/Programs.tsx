@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Skeleton, SkeletonInline } from "../components/Skeleton";
 import { Card } from "../components/Card";
+import { Intro } from "../components/Intro";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Ghosts } from "../components/Ghosts";
 import { Leftovers } from "../components/Leftovers";
@@ -135,8 +136,16 @@ export function Programs({ revealLeftovers = false }: { revealLeftovers?: boolea
 
   return (
     <>
-      <Card>
-        <p>{t("programs.intro")}</p>
+      {recent.map((r) => (
+        <Leftovers key={r.id} program={r} />
+      ))}
+      {/* Avant la longue liste : sinon on ne la voit pas. */}
+      <Leftovers reveal={revealLeftovers} />
+      <Ghosts onChange={load} />
+      <Preinstalled />
+
+      <Card title={t("programs.list")}>
+        <Intro short={t("programs.short")} more={t("programs.intro")} />
         <div className="row">
           <input
             className="search"
@@ -148,8 +157,6 @@ export function Programs({ revealLeftovers = false }: { revealLeftovers?: boolea
           <button className="btn" onClick={load}>
             {t("cleanup.refresh")}
           </button>
-        </div>
-        <div className="row">
           <label className="check">
             <input
               type="checkbox"
@@ -176,17 +183,6 @@ export function Programs({ revealLeftovers = false }: { revealLeftovers?: boolea
           </label>
         </div>
         {message && <StatusPill status={message.status}>{message.text}</StatusPill>}
-      </Card>
-
-      {recent.map((r) => (
-        <Leftovers key={r.id} program={r} />
-      ))}
-      {/* Avant la longue liste : sinon on ne la voit pas. */}
-      <Leftovers reveal={revealLeftovers} />
-      <Ghosts onChange={load} />
-      <Preinstalled />
-
-      <Card>
         {real === null && (
           <span className="loading" role="status">
             <span className="spinner" aria-hidden /> {t("programs.measuring")}

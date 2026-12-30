@@ -1,5 +1,8 @@
 import { useState } from "react";
 import { Card } from "../components/Card";
+import { FileName } from "../components/FileName";
+import { ListBar } from "../components/ListBar";
+import { Intro } from "../components/Intro";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { SortHeader } from "../components/SortHeader";
 import { StatusPill } from "../components/StatusPill";
@@ -82,7 +85,7 @@ export function Projects() {
   return (
     <>
       <Card>
-        <p>{t("projects.intro")}</p>
+        <Intro short={t("projects.short")} more={t("projects.intro")} />
         <div className="row">
           <label>
             {t("projects.untouched")}{" "}
@@ -99,20 +102,17 @@ export function Projects() {
             {shown.length} {t("projects.folders")}
           </span>
         </div>
-        <div className="row">
-          <button className="btn" onClick={() => setSelected(new Set(shown.filter((a) => !recent(a)).map((a) => a.path)))}>
-            {t("media.selectVisible")}
-          </button>
-          <button className="btn" disabled={selected.size === 0} onClick={() => setSelected(new Set())}>
-            {t("cleanup.selectNone")}
-          </button>
-          <button className="btn btn-danger" disabled={chosen.length === 0 || running} onClick={() => setConfirm(true)}>
-            {running ? t("cleanup.running") : t("projects.delete")}
-          </button>
-          <span className="muted">
-            {chosen.length} · <span className="num">{formatBytes(sum(chosen), lang)}</span>
-          </span>
-        </div>
+        <ListBar
+          action={t("projects.delete")}
+          count={chosen.length}
+          detail={formatBytes(sum(chosen), lang)}
+          empty={shown.length === 0}
+          busy={running && t("cleanup.running")}
+          danger
+          onAction={() => setConfirm(true)}
+          onAll={() => setSelected(new Set(shown.filter((a) => !recent(a)).map((a) => a.path)))}
+          onNone={() => setSelected(new Set())}
+        />
         {message && <StatusPill status={message.status}>{message.text}</StatusPill>}
       </Card>
 
@@ -134,9 +134,9 @@ export function Projects() {
             />
             {shown.map((a) => (
               <li key={a.path}>
-                <label className="check path" title={a.path}>
+                <label className="check" title={a.path}>
                   <input type="checkbox" checked={selected.has(a.path)} onChange={() => toggle(a.path)} />
-                  <span>{a.path}</span>
+                  <FileName path={a.project} at={a.path} />
                 </label>
                 <span className="muted small">{t(`projects.kind.${a.kind}` as Key)}</span>
                 <span className="muted small">

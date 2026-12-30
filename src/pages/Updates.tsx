@@ -1,6 +1,7 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Fragment, useEffect, useState } from "react";
 import { Card } from "../components/Card";
+import { Intro } from "../components/Intro";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { StatusPill } from "../components/StatusPill";
 import { useT } from "../i18n/useT";
@@ -103,7 +104,7 @@ export function Updates() {
 
   return (
     <>
-      <p className="muted">{t("updates.intro")}</p>
+      <Intro short={t("updates.short")} more={t("updates.intro")} />
       {message && <StatusPill status={message.status}>{message.text}</StatusPill>}
       {wingetLog && (
         <>
@@ -166,9 +167,9 @@ export function Updates() {
       </Card>
 
       <Card title={t("updates.apps")}>
-        <p className="muted small">{t("updates.appsIntro")}</p>
+        <Intro short={t("updates.appsShort")} more={t("updates.appsIntro")} />
         <div className="row">
-          <button className="btn btn-primary" disabled={appsBusy} onClick={checkApps}>
+          <button className={apps?.length ? "btn" : "btn btn-primary"} disabled={appsBusy} onClick={checkApps}>
             {t("updates.checkApps")}
           </button>
           {apps && apps.length > 0 && (
@@ -176,7 +177,7 @@ export function Updates() {
               <button className="btn" onClick={() => setSelected(new Set(apps.filter((a) => !a.self_update).map((a) => a.id)))}>
                 {t("media.selectVisible")}
               </button>
-              <button className="btn" disabled={selected.size === 0 || appsBusy} onClick={() => setConfirm(true)}>
+              <button className="btn btn-primary" disabled={selected.size === 0 || appsBusy} onClick={() => setConfirm(true)}>
                 {t("updates.updateSelected")} ({selected.size})
               </button>
             </>

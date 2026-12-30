@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Card } from "../components/Card";
+import { Intro } from "../components/Intro";
 import { StatusPill } from "../components/StatusPill";
 import { useT, type Key } from "../i18n/useT";
 import { healthDism, healthReport, openSystemPage, type HealthItem } from "../lib/api";
@@ -65,9 +66,9 @@ export function Health() {
   return (
     <>
       <Card>
-        <p>{t("health.intro")}</p>
+        <Intro short={t("health.short")} more={t("health.intro")} />
         <div className="row">
-          <button className="btn btn-primary" disabled={!items} onClick={load}>
+          <button className="btn" disabled={!items} onClick={load}>
             {t("health.run")}
           </button>
           {!items && (

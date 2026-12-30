@@ -12,17 +12,19 @@ Versions follow [semantic versioning](https://semver.org/). Pre-releases (`-rc`)
 - **Task options**: keep recent files, empty only old items of the Recycle Bin, do nothing on battery or during a full-screen game, only run if there is enough to free, choose when to be notified.
 - **Share your tasks**: export them to a small file and import them on another PC. Imported tasks arrive turned off, and the file can only name cleanups Kleaner already knows: never a path or a command.
 - **Ctrl+K** finds any page or action by its name.
-- The icon near the clock shows the next task, and can pause all tasks.
+- The Kleaner icon at the bottom right of the screen shows the next task, and can pause all tasks.
 - The Log can show only what tasks did.
 
 ### Changed
 
 - **Simpler navigation**: 5 sections (Home, Files, Cleanup, Automation, My PC) with tabs, instead of a long list of pages ([#7](https://github.com/Swaksm/Kleaner/issues/7)). A window shown once after the update says where each page went.
+- **Lighter pages**: one short sentence says what each page is for (“Learn more” shows the details), the useful button is the coloured one, and lists show the name of a file or folder first, its path below.
 - **Home**: one button to scan, then one button to clean what is risk-free.
 - After a cleanup, the result has its own screen.
 - About is now inside Settings, and admin mode is always visible at the bottom of the sidebar.
 - In a small window, the sidebar shrinks to icons.
-- Kleaner near the clock no longer keeps a hidden window in memory.
+- When Kleaner runs in the background, it no longer keeps a hidden window in memory.
+- Clearer texts about tasks: they only run while Kleaner is running, so it can start by itself with Windows.
 
 ### Safety
 
@@ -39,6 +41,7 @@ Versions follow [semantic versioning](https://semver.org/). Pre-releases (`-rc`)
 
 ### Fixed
 
+- **Import** (tasks): the button did nothing when Kleaner ran as administrator. It now opens the standard Windows file window.
 - The tasks are no longer lost if their file is locked for a moment (antivirus, backup) when Kleaner starts.
 - Emptying the Recycle Bin by date, or restoring a file from the Log, no longer leaves a small hidden record with the old name and folder of the file.
 - One-click update and other actions no longer fail when Kleaner is started from PowerShell 7. Kleaner only uses the PowerShell commands that come with Windows, never modules added to your account.
