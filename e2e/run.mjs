@@ -240,6 +240,37 @@ try {
     await invoke("delete_task", { id: other });
   });
 
+  await step("bouton Importer : fenêtre « Ouvrir » de Windows, puis aperçu du fichier choisi", async () => {
+    const file = join(box, "picked.kleaner.json");
+    writeFileSync(file, JSON.stringify({ kleaner: 1, tasks: [{ ...task, name: "Picked" }] }));
+    await nav("auto");
+    await click(".content button", "Import");
+    // Nom du fichier (champ 1148) écrit dans la fenêtre, puis « Ouvrir » (bouton 1).
+    const seen = ps(`Add-Type -Namespace E2E -Name Win -MemberDefinition '
+      [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
+      [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+      [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+      [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr h, int id);
+      [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, string l);
+      [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, int msg, IntPtr w, IntPtr l);';
+      foreach ($try in 1..100) {
+        $h = [IntPtr]::Zero;
+        while (($h = [E2E.Win]::FindWindowEx([IntPtr]::Zero, $h, '#32770', [NullString]::Value)) -ne [IntPtr]::Zero) {
+          $owner = 0; [void][E2E.Win]::GetWindowThreadProcessId($h, [ref]$owner);
+          if ($owner -eq ${app.pid} -and [E2E.Win]::IsWindowVisible($h) -and [E2E.Win]::GetDlgItem($h, 1148) -ne [IntPtr]::Zero) {
+            Start-Sleep -Milliseconds 500;
+            [void][E2E.Win]::SendMessage([E2E.Win]::GetDlgItem($h, 1148), 12, [IntPtr]::Zero, '${file}');
+            [void][E2E.Win]::PostMessage($h, 273, [IntPtr]1, [IntPtr]::Zero); 'ouverte'; exit 0
+          }
+        }
+        Start-Sleep -Milliseconds 200
+      }`);
+    assert(seen === "ouverte", "la fenêtre « Ouvrir » n'est pas apparue");
+    await sees("dialog[open]", "Picked");
+    await click("dialog[open] button", "Cancel");
+    assert((await invoke("list_tasks")).tasks.length === 1, "une tâche a été ajoutée sans confirmation");
+  });
+
   await step("tâches importées : désactivées, interdits écartés", async () => {
     const shared = { ...task, name: "Importée", clean: ["user-temp", "windows-old"] };
     assert((await invoke("import_tasks", { text: JSON.stringify({ kleaner: 1, tasks: [shared] }), choices: ["add"] })) === 1, "pas importée");

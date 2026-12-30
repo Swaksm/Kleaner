@@ -761,15 +761,26 @@ pub fn import(app: &AppHandle, text: &str, choices: &[Choice]) -> Result<usize, 
     Ok(done)
 }
 
-/// Fenêtre « Enregistrer sous » de Windows. `None` : annulé.
-pub fn ask_where(owner: isize, name: &str) -> Option<PathBuf> {
-    use windows_sys::Win32::UI::Controls::Dialogs::{GetSaveFileNameW, OFN_HIDEREADONLY, OFN_NOCHANGEDIR, OFN_OVERWRITEPROMPT, OFN_PATHMUSTEXIST, OPENFILENAMEW};
+/// Fichier choisi par l'utilisateur : son nom et son texte. Trop gros : refusé sans être lu.
+pub fn read_file(path: &std::path::Path) -> Result<(String, String), String> {
+    if std::fs::metadata(path).map_err(|e| e.to_string())?.len() > 1_000_000 {
+        return Err("Not a Kleaner tasks file (too big)".into());
+    }
+    let text = std::fs::read(path).map_err(|e| e.to_string())?;
+    Ok((path.file_name().unwrap_or_default().to_string_lossy().into_owned(), String::from_utf8_lossy(&text).into_owned()))
+}
+
+/// Fenêtre de Windows : « Enregistrer sous » avec le nom proposé, ou « Ouvrir » sans nom. `None` : annulé.
+/// Pas le sélecteur de la page web : celui de WebView2 ne s'ouvre pas quand Kleaner est admin.
+pub fn ask_where(owner: isize, name: Option<&str>) -> Option<PathBuf> {
+    use windows_sys::Win32::UI::Controls::Dialogs::{GetOpenFileNameW, GetSaveFileNameW, OFN_FILEMUSTEXIST, OFN_HIDEREADONLY, OFN_NOCHANGEDIR, OFN_OVERWRITEPROMPT, OFN_PATHMUSTEXIST, OPENFILENAMEW};
     let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
     let mut path = [0u16; 1024];
-    for (slot, c) in path.iter_mut().zip(wide(name)) {
+    for (slot, c) in path.iter_mut().zip(wide(name.unwrap_or_default())) {
         *slot = c;
     }
-    let (filter, ext) = (wide("Kleaner (*.kleaner.json)\0*.kleaner.json\0"), wide("kleaner.json"));
+    let filter = wide(if name.is_some() { "Kleaner (*.kleaner.json)\0*.kleaner.json\0" } else { "Kleaner (*.json)\0*.json\0" });
+    let ext = wide("kleaner.json");
     let mut o = OPENFILENAMEW {
         lStructSize: size_of::<OPENFILENAMEW>() as u32,
         hwndOwner: owner as _,
@@ -777,10 +788,10 @@ pub fn ask_where(owner: isize, name: &str) -> Option<PathBuf> {
         lpstrFile: path.as_mut_ptr(),
         nMaxFile: path.len() as u32,
         lpstrDefExt: ext.as_ptr(),
-        Flags: OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY,
+        Flags: OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY | if name.is_some() { OFN_OVERWRITEPROMPT } else { OFN_FILEMUSTEXIST },
         ..Default::default()
     };
-    if unsafe { GetSaveFileNameW(&mut o) } == 0 {
+    if unsafe { if name.is_some() { GetSaveFileNameW(&mut o) } else { GetOpenFileNameW(&mut o) } } == 0 {
         return None;
     }
     let len = path.iter().position(|&c| c == 0).unwrap_or(0);
@@ -1100,6 +1111,19 @@ mod tests {
         // Heure impossible : cette tâche seulement est écartée.
         let bad = read_shared(&ok.replace("20:00", "25:00")).unwrap();
         assert!(bad[0].task.is_none() && bad[0].error.is_some());
+    }
+
+    #[test]
+    fn a_picked_file_is_read_whole_unless_it_is_too_big() {
+        let dir = std::env::temp_dir().join(format!("kleaner-pick-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("a.kleaner.json");
+        std::fs::write(&file, "{}").unwrap();
+        assert_eq!(read_file(&file).unwrap(), ("a.kleaner.json".to_string(), "{}".to_string()));
+        std::fs::write(&file, vec![b' '; 1_000_001]).unwrap();
+        assert!(read_file(&file).unwrap_err().starts_with("Not a Kleaner tasks file"));
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(read_file(&file).is_err());
     }
 
     #[test]

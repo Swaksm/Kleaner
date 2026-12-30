@@ -321,6 +321,8 @@ export const runTask = (id: number, name?: (id: string) => string) =>
 export const previewTask = (task: Task) => call<PreviewView>("preview_task", { task });
 /** Chemin du fichier écrit, `null` si l'utilisateur annule. */
 export const exportTasks = (ids: number[], name: string) => call<string | null>("export_tasks", { ids, name });
+/** Fichier choisi dans la fenêtre de Windows : [nom, texte], `null` si l'utilisateur annule. */
+export const pickTasks = () => call<[string, string] | null>("pick_tasks");
 export type ImportItem = { name: string; task: Task | null; refused: Refused[]; error: string | null; taken: boolean };
 export type ImportChoice = "add" | "replace" | "skip";
 export const checkImport = (text: string) => call<ImportItem[]>("check_import", { text });

@@ -86,6 +86,8 @@ export async function tasksCommand(cmd: string, a: Record<string, unknown>): Pro
       return preview((a.task as Task).clean);
     case "export_tasks":
       return `C:\\Users\\alex\\Documents\\${a.name}.kleaner.json`;
+    case "pick_tasks":
+      return ["gamer.kleaner.json", "{}"];
     case "check_import":
       return IMPORT;
     case "import_tasks":

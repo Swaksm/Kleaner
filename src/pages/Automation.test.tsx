@@ -298,7 +298,11 @@ test("modèles : ouvrent l'essai à blanc, jamais activés d'un clic", async () 
 
 describe("fichiers de tâches", () => {
   const file = (text: string, name = "a.kleaner.json") => new File([text], name);
-  const pick = (f: File) => fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [f] } });
+  /** La fenêtre « Ouvrir » de Windows rend ce fichier. */
+  const pick = (text: string) => {
+    answer("pick_tasks", () => ["a.kleaner.json", text]);
+    click(T("auto.import"));
+  };
 
   test("exporter : choix des tâches, annulation, erreur, chemin écrit", async () => {
     view.tasks = [task(1), task(2, {}, { name: "Other" })];
@@ -333,7 +337,7 @@ describe("fichiers de tâches", () => {
   test("importer : aperçu d'abord, chaque choix respecté, refusés expliqués", async () => {
     page();
     await findButton(T("auto.import"));
-    pick(file("{}"));
+    pick("{}");
     const d = await dialog();
     await waitFor(() => expect(d.textContent).toContain("Gamer"));
     expect(d.textContent).toContain(T("task.why.heavy"));
@@ -350,7 +354,7 @@ describe("fichiers de tâches", () => {
     });
     const { unmount } = page();
     await findButton(T("auto.import"));
-    pick(file("nope"));
+    pick("nope");
     await shows(T("error.notTasks"));
     unmount();
     answer("check_import", () => [
@@ -362,12 +366,27 @@ describe("fichiers de tâches", () => {
     });
     page();
     await findButton(T("auto.import"));
-    pick(file("x"));
+    pick("x");
     await shows("bad time");
     click(T("import.run").replace("{n}", "1"), await dialog());
     await shows("locked");
     click(T("common.cancel"), await dialog());
     await noDialog();
+  });
+
+  test("fenêtre « Ouvrir » annulée : rien ne change ; fichier illisible : message", async () => {
+    answer("pick_tasks", () => null);
+    page();
+    await findButton(T("auto.import"));
+    click(T("auto.import"));
+    await waitFor(() => expect(sent("pick_tasks").length).toBe(1));
+    await noDialog();
+    answer("pick_tasks", () => {
+      throw "Not a Kleaner tasks file (too big)";
+    });
+    click(T("auto.import"));
+    await shows(T("error.notTasks"));
+    expect(sent("check_import")).toEqual([]);
   });
 
   test("un gros fichier lâché par erreur n'est pas lu ; un fichier de tâches lâché s'ouvre", async () => {

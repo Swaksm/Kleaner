@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Go } from "../App";
 import { Card } from "../components/Card";
 import { CleanupPreview } from "../components/CleanupPreview";
@@ -8,7 +8,7 @@ import { TaskWizard } from "../components/TaskWizard";
 import { Skeleton } from "../components/Skeleton";
 import { StatusPill } from "../components/StatusPill";
 import { useT, type Key } from "../i18n/useT";
-import { autostartEnabled, deleteTask, enableTask, listCleaners, pauseTasks, runTask, saveTask, taskChoices, type Cleaner, type TaskView } from "../lib/api";
+import { autostartEnabled, deleteTask, enableTask, listCleaners, pauseTasks, pickTasks, runTask, saveTask, taskChoices, type Cleaner, type TaskView } from "../lib/api";
 import { formatBytes } from "../lib/format";
 import { copyName, fromTemplate, newTask, inTime, lastText, TEMPLATES, useTasks, whenText, type Draft } from "../lib/tasks";
 
@@ -27,7 +27,6 @@ export function Automation({ draft, setDraft, elevated, go }: { draft: Draft | n
   const [deleting, setDeleting] = useState<TaskView | null>(null);
   const [exporting, setExporting] = useState<number[] | null>(null);
   const [importing, setImporting] = useState<{ name: string; text: string } | null>(null);
-  const picker = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     // Seulement ce qu'une tâche a le droit de lancer (Rust décide, et revérifie à chaque passage).
@@ -102,6 +101,16 @@ export function Automation({ draft, setDraft, elevated, go }: { draft: Draft | n
     setImporting({ name: file.name, text: await file.text() });
   }
 
+  async function pick() {
+    setMessage(null);
+    try {
+      const file = await pickTasks();
+      if (file) setImporting({ name: file[0], text: file[1] });
+    } catch (e) {
+      fail(e);
+    }
+  }
+
   /** Jamais lancée (importée, dupliquée) : l'essai à blanc d'abord, l'assistant l'active ensuite. */
   function toggle(x: TaskView, on: boolean) {
     if (on && !x.last && x.refused.length < x.task.clean.length) return setDraft({ id: x.id, enabled: true, task: allowedOnly(x), step: 3, turnOn: true });
@@ -123,7 +132,7 @@ export function Automation({ draft, setDraft, elevated, go }: { draft: Draft | n
         <button className="btn btn-primary" onClick={() => setDraft({ task: newTask("") })}>
           {t("task.new")}
         </button>
-        <button className="btn" onClick={() => picker.current?.click()}>
+        <button className="btn" onClick={pick}>
           {t("auto.import")}
         </button>
         {view.tasks.length > 0 && (
@@ -131,16 +140,6 @@ export function Automation({ draft, setDraft, elevated, go }: { draft: Draft | n
             {t("auto.export")}
           </button>
         )}
-        <input
-          ref={picker}
-          type="file"
-          accept=".json"
-          hidden
-          onChange={(e) => {
-            read(e.target.files?.[0]);
-            e.target.value = ""; // le même fichier peut être choisi deux fois de suite
-          }}
-        />
       </div>
       {message && <StatusPill status={message.status}>{message.text}</StatusPill>}
 
@@ -208,14 +207,21 @@ export function Automation({ draft, setDraft, elevated, go }: { draft: Draft | n
               </li>
             ))}
           </ul>
-          <div className="row">
-            <p className="muted small">
-              {t("auto.runsWhen")} {autostart !== null && t(autostart ? "auto.startOn" : "auto.startOff")}
-            </p>
-            {autostart === false && (
-              <button className="link small" onClick={() => go("settings")}>
+          {autostart === false && (
+            <div className="notice row">
+              <span className="grow">
+                {t("auto.runsWhen")} {t("auto.startOff")}
+              </span>
+              <button className="btn btn-small" onClick={() => go("settings")}>
                 {t("nav.settings")}
               </button>
+            </div>
+          )}
+          <div className="row">
+            {autostart !== false && (
+              <p className="muted small">
+                {t("auto.runsWhen")} {autostart && t("auto.startOn")}
+              </p>
             )}
             {!view.paused && view.tasks.some((x) => x.enabled) && (
               <button className="link small" onClick={() => pauseTasks(true).catch(fail)}>

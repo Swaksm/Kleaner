@@ -664,15 +664,20 @@ async fn run_task(app: tauri::AppHandle, id: u32) -> Result<tasks::Last, String>
     .map_err(|e| e.to_string())?
 }
 
+/// Fenêtre à qui appartiennent les fenêtres « Ouvrir » et « Enregistrer sous ».
+fn main_hwnd(app: &tauri::AppHandle) -> isize {
+    app.get_webview_window("main").and_then(|w| w.hwnd().ok()).map_or(0, |h| h.0 as isize)
+}
+
 /// Exporte des tâches là où l'utilisateur le choisit. `None` : annulé.
 #[tauri::command]
 async fn export_tasks(app: tauri::AppHandle, ids: Vec<u32>, name: String) -> Result<Option<String>, String> {
     let text = tasks::export(&ids)?;
-    let owner = app.get_webview_window("main").and_then(|w| w.hwnd().ok()).map_or(0, |h| h.0 as isize);
+    let owner = main_hwnd(&app);
     // Nom proposé sans caractère interdit dans un nom de fichier.
     let safe: String = name.chars().map(|c| if c.is_control() || r#"\/:*?"<>|"#.contains(c) { '-' } else { c }).take(80).collect();
     tauri::async_runtime::spawn_blocking(move || {
-        let Some(path) = tasks::ask_where(owner, &format!("{safe}.kleaner.json")) else { return Ok(None) };
+        let Some(path) = tasks::ask_where(owner, Some(&format!("{safe}.kleaner.json"))) else { return Ok(None) };
         let mut e = journal::Entry::new("tasks-export");
         e.paths = vec![path.display().to_string()];
         e.files = ids.len() as u64;
@@ -683,6 +688,13 @@ async fn export_tasks(app: tauri::AppHandle, ids: Vec<u32>, name: String) -> Res
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Fichier de tâches choisi dans la fenêtre de Windows : (nom, texte). `None` : annulé. Le chemin ne vient jamais de l'interface.
+#[tauri::command]
+async fn pick_tasks(app: tauri::AppHandle) -> Result<Option<(String, String)>, String> {
+    let owner = main_hwnd(&app);
+    tauri::async_runtime::spawn_blocking(move || tasks::ask_where(owner, None).map(|p| tasks::read_file(&p)).transpose()).await.map_err(|e| e.to_string())?
 }
 
 /// Aperçu d'un fichier de tâches : ajouté, déjà pris, refusé. Ne change rien.
@@ -1213,6 +1225,7 @@ pub fn run() {
             run_task,
             preview_task,
             export_tasks,
+            pick_tasks,
             check_import,
             import_tasks,
             autostart_broken
