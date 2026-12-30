@@ -111,9 +111,11 @@ describe("Photos et vidéos", () => {
     setScanResult({ ...scanResult(), images });
     render(<Media />);
     click(new RegExp(T("media.images")));
-    expect(boxes().length).toBe(300);
-    click(new RegExp(`^${T("media.more")}`));
-    expect(boxes().length).toBe(450);
+    // Sélecteurs simples : chercher par rôle dans des centaines de vignettes prend des secondes sur une machine lente.
+    const tiles = () => document.querySelectorAll(".tile-open").length;
+    expect(tiles()).toBe(300);
+    fireEvent.click([...document.querySelectorAll("button")].find((b) => b.textContent?.startsWith(T("media.more")))!);
+    expect(tiles()).toBe(450);
   });
 
   test("visionneuse : suivant, précédent, clavier, zoom, format illisible, lecteur par défaut", async () => {

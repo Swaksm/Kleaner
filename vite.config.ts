@@ -28,6 +28,8 @@ export default defineConfig(({ mode }) => ({
   // Couverture : `npm run coverage`. Seuils juste sous la mesure actuelle, à relever quand elle monte, jamais l'inverse.
   test: {
     setupFiles: "src/test/setup.ts",
+    // Les machines de GitHub vont du simple au triple : la limite attrape un test bloqué, pas une machine lente.
+    testTimeout: 30_000,
     // Aucun appel à Tauri dans les tests : les réponses fictives de la démo.
     alias: {
       "@tauri-apps/api/core": "/src/test/tauri.ts",

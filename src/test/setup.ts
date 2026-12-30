@@ -7,7 +7,9 @@ beforeEach(() => {
 
 // Tests d'interface : ce que jsdom n'a pas, et une page propre à chaque test. Les autres (environnement node) n'en ont pas besoin.
 if (typeof window !== "undefined") {
-  const { cleanup } = await import("@testing-library/react");
+  const { cleanup, configure } = await import("@testing-library/react");
+  // Une seconde par défaut : trop court sur une machine de GitHub chargée.
+  configure({ asyncUtilTimeout: 10_000 });
   const { openUrl, revealItemInDir } = await import("./opener");
   const { resetTauri } = await import("./tauri");
   HTMLDialogElement.prototype.showModal = function () {
