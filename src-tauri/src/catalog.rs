@@ -8,6 +8,7 @@ use std::fs::{self, Metadata};
 use std::os::windows::fs::MetadataExt;
 use std::path::{Component, Path, PathBuf};
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::time::{Duration, SystemTime};
 
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
@@ -226,9 +227,13 @@ pub fn resolve(pattern: &str) -> Vec<PathBuf> {
             })
             .collect();
     }
+    static VITAL: OnceLock<guard::Vital> = OnceLock::new();
+    let vital = VITAL.get_or_init(guard::Vital::from_env);
     found
         .into_iter()
         .filter(|p| fs::symlink_metadata(p).is_ok_and(|m| m.is_dir() && !is_link(&m)))
+        // `TEMP=D:\` ou `TEMP=…\Documents` : rien à nettoyer plutôt que tout un disque.
+        .filter(|p| vital.may_empty(p))
         .collect()
 }
 
@@ -292,6 +297,10 @@ impl Walk<'_> {
         for e in rd.flatten() {
             let p = e.path();
             if !self.dry_run {
+                // Kleaner se ferme : on s'arrête là, et ce qui est déjà parti est écrit au journal.
+                if QUITTING.load(Relaxed) {
+                    return false;
+                }
                 progress(&p, &self.report);
             }
             let Ok(m) = e.metadata() else {
@@ -470,6 +479,9 @@ pub fn estimate(entry: &Cleaner) -> CleanReport {
 /// Un seul nettoyage à la fois : un clic attend la fin de la tâche automatique en cours, une tâche passe son tour.
 pub static CLEANING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+/// Kleaner se ferme pendant un nettoyage : la suppression en cours s'arrête, puis écrit sa ligne au journal.
+pub static QUITTING: AtomicBool = AtomicBool::new(false);
+
 /// Supprime et journalise. Refuse une entrée admin si Kleaner n'est pas élevé.
 pub fn execute(
     entry: &Cleaner,
@@ -537,7 +549,7 @@ pub(crate) mod commands {
 
     /// Lance un programme sans fenêtre et renvoie sa sortie (stdout + stderr).
     fn exec(program: &str, args: &[&str]) -> (bool, String) {
-        match std::process::Command::new(program).args(args).creation_flags(crate::system::CREATE_NO_WINDOW).output() {
+        match std::process::Command::new(crate::system::tool(program)).args(args).creation_flags(crate::system::CREATE_NO_WINDOW).output() {
             Ok(o) => {
                 let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
                 (o.status.success(), format!("> {program} {}\n{}", args.join(" "), text.trim()))
@@ -602,6 +614,9 @@ pub(crate) mod commands {
         };
         let mut all = true;
         for e in entries {
+            if super::QUITTING.load(super::Relaxed) {
+                return false;
+            }
             // `attrs` garde 0x400 seulement pour un vrai lien (voir `scan::Entry`).
             let ok = if e.is_dir && e.attrs & REPARSE == 0 {
                 delete_tree(&e.path, r, progress)
@@ -799,15 +814,14 @@ pub(crate) mod commands {
                 counted = Some((d.files, d.bytes));
             }
             "component-store" => {
-                let dism = env_path("SystemRoot", "System32\\Dism.exe").unwrap_or_else(|| "Dism.exe".into());
-                steps.push(exec(&dism.display().to_string(), &["/Online", "/Cleanup-Image", "/StartComponentCleanup"]));
+                steps.push(exec("Dism.exe", &["/Online", "/Cleanup-Image", "/StartComponentCleanup"]));
             }
-            "hibernation" => steps.push(exec("powercfg", &["/hibernate", "off"])),
+            "hibernation" => steps.push(exec("powercfg.exe", &["/hibernate", "off"])),
             "compact-os" => {
                 let root = env_path("SystemDrive", "\\");
                 let free = || root.as_deref().and_then(crate::scan::drive_space).map(|s| s.free);
                 let start = free();
-                steps.push(exec("compact", &["/CompactOS:always"]));
+                steps.push(exec("compact.exe", &["/CompactOS:always"]));
                 freed = start.zip(free()).map(|(a, b)| b.saturating_sub(a));
             }
             "restore-points" => steps.push(powershell(

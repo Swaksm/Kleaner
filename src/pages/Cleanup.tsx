@@ -50,12 +50,10 @@ export function Cleanup({ quick, onQuickDone, go, onAutomate }: { quick: boolean
   // Espace libre des disques avant / après le dernier nettoyage (écran de fin).
   const [drives, setDrives] = useState<{ before: DriveInfo[]; after: DriveInfo[] } | null>(null);
 
-  /// Sans risque et utile : niveau safe, quelque chose à gagner, rien qui bloque.
-  const selectable = (c: Cleaner, map: Map<string, CleanReport>) => {
-    const r = map.get(c.id);
-    // Le catalogue communautaire n'est jamais coché en bloc.
-    return c.level === "safe" && c.group !== "community" && !c.ask && !!r && r.bytes > 0 && r.blocked_by.length === 0;
-  };
+  /** Quelque chose à gagner, rien qui bloque. */
+  const usable = (id: string, map: Map<string, CleanReport>) => (map.get(id)?.bytes ?? 0) > 0 && map.get(id)!.blocked_by.length === 0;
+  // Sans risque : le catalogue communautaire et ce qui demande un avis ne sont jamais cochés en bloc.
+  const selectable = (c: Cleaner, map: Map<string, CleanReport>) => c.level === "safe" && c.group !== "community" && !c.ask && usable(c.id, map);
 
   // Jamais de sélection automatique : l'utilisateur coche lui-même, ou clique « Cocher les éléments sans risque »
   // (ici ou sur l'Accueil). La confirmation montre toujours la liste avant toute suppression.
@@ -68,7 +66,7 @@ export function Cleanup({ quick, onQuickDone, go, onAutomate }: { quick: boolean
       const map = new Map(list.map((r) => [r.id, r]));
       setEstimates(map);
       // On garde la sélection de l'utilisateur, sauf ce qui est devenu vide ou bloqué.
-      setSelected((prev) => new Set([...prev].filter((id) => v.cleaners.some((c) => c.id === id && selectable(c, map)))));
+      setSelected((prev) => new Set([...prev].filter((id) => usable(id, map))));
     } catch (e) {
       setError(String(e));
     }

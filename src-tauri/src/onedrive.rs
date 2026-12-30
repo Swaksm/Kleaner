@@ -41,10 +41,13 @@ fn onedrive_roots() -> Vec<PathBuf> {
 /// Dossiers Dropbox déclarés dans `info.json`. Un compte personnel gratuit (Basic) n'a pas la synchronisation
 /// intelligente : « libérer de l'espace » n'y ferait rien, on ne le propose pas.
 fn dropbox_roots() -> Vec<PathBuf> {
+    dropbox_in(["LOCALAPPDATA", "APPDATA"].iter().filter_map(|v| std::env::var_os(v).map(PathBuf::from)))
+}
+
+fn dropbox_in(bases: impl Iterator<Item = PathBuf>) -> Vec<PathBuf> {
     let mut v = Vec::new();
-    for var in ["LOCALAPPDATA", "APPDATA"] {
-        let Some(base) = std::env::var_os(var) else { continue };
-        let Ok(text) = std::fs::read_to_string(PathBuf::from(base).join("Dropbox").join("info.json")) else { continue };
+    for base in bases {
+        let Ok(text) = std::fs::read_to_string(base.join("Dropbox").join("info.json")) else { continue };
         let Ok(info) = serde_json::from_str::<serde_json::Value>(&text) else { continue };
         for kind in ["personal", "business"] {
             let Some(acc) = info.get(kind) else { continue };
@@ -117,7 +120,11 @@ fn set_attributes(path: &Path, attrs: u32) -> bool {
 
 /// Passe les fichiers en « en ligne uniquement ». Seuls des fichiers sous un dossier OneDrive sont acceptés.
 pub fn free_up(paths: &[PathBuf], journal_dir: &Path) -> Result<(u64, u64), String> {
-    let roots: Vec<String> = roots().iter().map(|r| format!("{}\\", r.display().to_string().to_lowercase())).collect();
+    free_up_in(paths, &roots(), journal_dir)
+}
+
+fn free_up_in(paths: &[PathBuf], roots: &[PathBuf], journal_dir: &Path) -> Result<(u64, u64), String> {
+    let roots: Vec<String> = roots.iter().map(|r| format!("{}\\", r.display().to_string().to_lowercase())).collect();
     let (mut files, mut bytes, mut failed) = (0u64, 0u64, 0u64);
     for p in paths {
         let lower = p.display().to_string().to_lowercase();
@@ -146,6 +153,72 @@ pub fn free_up(paths: &[PathBuf], journal_dir: &Path) -> Result<(u64, u64), Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn temp(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("kleaner-od-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn only_big_local_files_are_listed() {
+        let d = temp("walk");
+        std::fs::create_dir_all(d.join("sub")).unwrap();
+        for (name, size) in [("small.bin", 10), (r"sub\big.bin", MIN_SIZE), ("online.bin", MIN_SIZE), ("kept.bin", MIN_SIZE + 1)] {
+            std::fs::File::create(d.join(name)).unwrap().set_len(size).unwrap();
+        }
+        assert!(set_attributes(&d.join("online.bin"), OFFLINE));
+        assert!(set_attributes(&d.join("kept.bin"), PINNED));
+        let mut out = Vec::new();
+        walk(&d, "OneDrive", &mut out);
+        out.sort_by_key(|f| f.size);
+        assert_eq!(out.len(), 2, "ni petit, ni déjà en ligne : {out:?}");
+        assert!(out[0].path.ends_with("big.bin") && !out[0].pinned && out[0].provider == "OneDrive");
+        assert!(out[1].path.ends_with("kept.bin") && out[1].pinned);
+        walk(&d.join("absent"), "OneDrive", &mut out);
+        assert_eq!(out.len(), 2);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn dropbox_folders_come_from_its_own_file() {
+        let d = temp("dropbox");
+        for f in ["Dropbox", "perso", "pro"] {
+            std::fs::create_dir_all(d.join(f)).unwrap();
+        }
+        let info = |kind: &str| {
+            let json = serde_json::json!({
+                "personal": { "path": d.join("perso"), "subscription_type": kind },
+                "business": { "path": d.join("pro"), "subscription_type": "Business" },
+            });
+            std::fs::write(d.join(r"Dropbox\info.json"), json.to_string()).unwrap();
+            dropbox_in([d.clone(), d.join("absent")].into_iter())
+        };
+        assert_eq!(info("Basic"), [d.join("pro")], "gratuit : pas de fichiers en ligne seulement");
+        assert_eq!(info("Plus"), [d.join("perso"), d.join("pro")]);
+        std::fs::write(d.join(r"Dropbox\info.json"), "{oops").unwrap();
+        assert!(dropbox_in([d.clone()].into_iter()).is_empty());
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn free_up_marks_the_file_and_keeps_it() {
+        let d = temp("free");
+        let f = d.join("doc.bin");
+        std::fs::write(&f, b"abc").unwrap();
+        assert!(set_attributes(&f, PINNED));
+        assert_eq!(free_up_in(std::slice::from_ref(&f), std::slice::from_ref(&d), &d).unwrap(), (1, 3));
+        let a = std::fs::metadata(&f).unwrap().file_attributes();
+        assert!(a & UNPINNED != 0 && a & PINNED == 0, "{a:#x}");
+        assert_eq!(std::fs::read(&f).unwrap(), b"abc", "le fichier est toujours là");
+        assert_eq!(journal::read_last(&d, 1).unwrap()[0].action, "cloud-free-up");
+        assert!(free_up_in(&[d.join("absent.bin")], std::slice::from_ref(&d), &d).is_err());
+        // « …\dossier-autre » commence comme « …\dossier » mais n'est pas dedans.
+        let twin = PathBuf::from(format!("{}-twin\\x.bin", d.display()));
+        assert!(free_up_in(&[twin], std::slice::from_ref(&d), &d).unwrap_err().starts_with("Refused"));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
 
     #[test]
     fn outside_onedrive_refused() {

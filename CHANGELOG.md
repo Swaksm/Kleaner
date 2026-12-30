@@ -29,6 +29,18 @@ Versions follow [semantic versioning](https://semver.org/). Pre-releases (`-rc`)
 - Tasks can only run risk-free cleanups. Heavy cleanups, those that need your opinion and Windows commands stay manual.
 - A task never closes a program: if one is open, its cleanup is skipped and written in the Log.
 - A task that fails 3 times in a row turns itself off.
+- An imported or copied task can only be turned on after you have seen what it would delete.
+- Your personal folders and the vital folders of Windows are never emptied, even if the `TEMP` setting of the PC points to one of them.
+- Kleaner starts the tools of Windows by their full path: a fake `powershell.exe` placed next to the portable version is ignored.
+- Administrator rights without a prompt (start with Windows, tasks) only for the version installed in Program Files.
+- One-click update: the installer is locked from the moment its SHA-256 is checked until it starts.
+- Quitting during a cleanup stops it properly and writes what was deleted in the Log.
+- Restoring an entry of the programs list checks that the backup only contains such entries.
+
+### Fixed
+
+- The tasks are no longer lost if their file is locked for a moment (antivirus, backup) when Kleaner starts.
+- A damaged line in the Log no longer hides the others.
 
 ### Added to the catalog
 

@@ -1,5 +1,6 @@
 // Test de bout en bout : pilote le vrai kleaner.exe via tauri-driver + msedgedriver (WebDriver).
 // Usage : node e2e/run.mjs <chemin de kleaner.exe> <chemin de msedgedriver.exe>
+// Avant : npm install --no-save webdriverio@9 (pas dans package.json : il amène des paquets avec des failles connues).
 // KLEANER_E2E_DESTRUCTIVE=1 : lance aussi un vrai nettoyage et crée une photo de test (CI uniquement).
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync, rmSync } from "node:fs";

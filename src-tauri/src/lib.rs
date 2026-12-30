@@ -127,15 +127,18 @@ fn remove_kleaner_data(app: tauri::AppHandle) -> Result<(), String> {
     if autostart::exists() {
         autostart::set(false, &ours).map_err(|e| format!("Turn off \"Start with Windows\" first ({e}). Nothing was deleted."))?;
     }
-    // Version installée (uninstall.exe à côté de l'exe) : son désinstalleur s'ouvre ensuite, avec sa propre confirmation.
+    // Version installée : son désinstalleur s'ouvre ensuite, avec sa propre confirmation.
     let uninstall = std::env::current_exe()
         .ok()
+        .filter(|_| updater::is_installed())
         .and_then(|exe| exe.parent().map(|d| d.join("uninstall.exe")))
         .filter(|u| u.is_file())
         // Portable : la page d'avis s'ouvre ici ; installée : c'est le désinstalleur qui l'ouvre (windows/hooks.nsh).
         .map_or(format!(" & explorer.exe \"{FEEDBACK_PAGE}\""), |u| format!(" & start \"\" \"{}\"", u.display()));
     // WebView2 verrouille ses fichiers tant que l'appli tourne : on supprime 2 s après la fermeture.
-    std::process::Command::new("cmd")
+    std::process::Command::new(system::tool("cmd.exe"))
+        // `ping` et `explorer` sont cherchés d'abord dans le dossier courant : celui de Windows, pas Téléchargements.
+        .current_dir(system::system32())
         .raw_arg(format!(
             "/C ping -n 3 127.0.0.1 >nul & rmdir /S /Q \"{}\" & rmdir /S /Q \"{}\"{uninstall}",
             ours.display(),
@@ -364,7 +367,7 @@ async fn run_cleaners(app: tauri::AppHandle, ids: Vec<String>) -> Result<Vec<cat
         let total = ids.len();
         ids.iter()
             .enumerate()
-            .take_while(|_| !CLEAN_STOP.load(Relaxed))
+            .take_while(|_| !CLEAN_STOP.load(Relaxed) && !catalog::QUITTING.load(Relaxed))
             .map(|(done, id)| {
                 let progress = ActionProgress {
                     done,
@@ -1063,6 +1066,25 @@ async fn restore_ghost(file: String) -> Result<(), String> {
     .map_err(|e| e.to_string())?
 }
 
+/// Fermeture demandée pendant un nettoyage (Quitter, relance en admin, mise à jour, fenêtre fermée) : la suppression
+/// s'arrête et écrit sa ligne au journal, puis Kleaner se ferme. Renvoie `true` si la fermeture doit attendre.
+/// Une commande Windows en cours (DISM) ne s'arrête pas : on ne l'attend pas plus de 5 secondes.
+fn quit_after_cleaning(app: &tauri::AppHandle, code: i32) -> bool {
+    use std::sync::TryLockError::WouldBlock;
+    if !matches!(catalog::CLEANING.try_lock(), Err(WouldBlock)) || catalog::QUITTING.swap(true, Relaxed) {
+        return false;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let end = Instant::now() + Duration::from_secs(5);
+        while Instant::now() < end && matches!(catalog::CLEANING.try_lock(), Err(WouldBlock)) {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        app.exit(code);
+    });
+    true
+}
+
 /// Sans WebView2 (exe portable sur un PC qui ne l'a pas), Tauri affiche une erreur en anglais et s'arrête.
 /// On prévient avant, dans la langue de Windows, et on propose l'installateur officiel de Microsoft.
 fn webview2_missing() {
@@ -1088,6 +1110,8 @@ fn webview2_missing() {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Windows cherche aussi les programmes dans le dossier courant (souvent Téléchargements pour l'exe portable).
+    let _ = std::env::set_current_dir(system::system32());
     if !elevation::single_instance() {
         return;
     }
@@ -1197,8 +1221,8 @@ pub fn run() {
         .expect("error while running tauri application")
         .run(|app, event| {
             // Dernière fenêtre fermée (pas « Quitter », qui a un code) : Kleaner continue s'il a une raison de rester.
-            if let tauri::RunEvent::ExitRequested { code: None, api, .. } = event
-                && tray::stays(app)
+            if let tauri::RunEvent::ExitRequested { code, api, .. } = event
+                && ((code.is_none() && tray::stays(app)) || quit_after_cleaning(app, code.unwrap_or(0)))
             {
                 api.prevent_exit();
             }
@@ -1219,6 +1243,123 @@ mod tests {
         assert!(check_known(&v(&[r"C:\a"]), &known).is_ok());
         assert!(check_known(&v(&[r"C:\a", r"C:\Windows\x"]), &known).is_err(), "un chemin libre fait tout refuser");
         assert!(check_known(&v(&[r"C:\a"]), &[]).is_err(), "liste vide : rien n'est accepté");
+    }
+
+    use tauri::async_runtime::block_on;
+
+    /// L'état que Tauri donne aux commandes. Sa fausse appli (`tauri::test`) ne démarre pas dans un test : il manque
+    /// à l'exe de test le manifeste de Windows. `State` n'est qu'une référence, d'où ce passage direct.
+    fn state(s: &ScanState) -> State<'_, ScanState> {
+        unsafe { std::mem::transmute::<&ScanState, State<'_, ScanState>>(s) }
+    }
+
+    fn refused<T>(what: &str, r: Result<T, String>) {
+        match r {
+            Err(e) => assert!(e.starts_with("Refused"), "{what} : {e}"),
+            Ok(_) => panic!("{what} : accepté"),
+        }
+    }
+
+    /// Chaque commande qui supprime ou modifie, appelée avec un vrai fichier que Kleaner n'a jamais listé.
+    #[test]
+    fn nothing_is_touched_without_a_previous_list() {
+        let kept = ScanState::default();
+        let s = || state(&kept);
+        let file = std::env::temp_dir().join(format!("kleaner-free-path-{}.lnk", std::process::id()));
+        std::fs::write(&file, b"x").unwrap();
+        let path = file.display().to_string();
+        let one = || vec![path.clone()];
+        refused("move_to_trash", block_on(move_to_trash(one(), s())));
+        refused("trash_leftovers", block_on(trash_leftovers(one(), s())));
+        refused("trash_shortcuts", block_on(trash_shortcuts(one(), s())));
+        refused("trash_advice", block_on(trash_advice(one(), s())));
+        refused("onedrive_free", block_on(onedrive_free(one(), s())));
+        refused("plan_move", block_on(plan_move(path.clone(), s())));
+        refused("recover_move", block_on(recover_move(path.clone(), s())));
+        refused("remove_ghosts", block_on(remove_ghosts(v(&[r"HKCU\App"]), s())));
+        refused("remove_preinstalled", block_on(remove_preinstalled(v(&["Microsoft.BingWeather_1"]), s())));
+        refused("upgrade_apps", block_on(upgrade_apps(v(&["Git.Git"]), s())));
+        refused("set_startup", block_on(set_startup("reg|HKCU|App".into(), false, s())));
+        refused("find_leftovers_for", block_on(find_leftovers_for(r"HKCU\App".into(), s())));
+        refused("uninstall_steam_game", uninstall_steam_game(10, s()));
+        refused("open_system_page", open_system_page("file:///C:/Windows/System32/calc.exe".into()));
+        refused("open_store_page", open_store_page("Microsoft.WindowsStore_8wekyb3d8bbwe".into()));
+        assert!(uninstall_program("n'importe quoi".into(), s()).is_err());
+        assert!(block_on(restore_ghost(path.clone())).is_err());
+        assert!(file.exists(), "toujours là");
+        std::fs::remove_file(&file).unwrap();
+    }
+
+    #[test]
+    fn listed_items_still_have_their_own_rules() {
+        let kept = ScanState::default();
+        let s = || state(&kept);
+        let gone = std::env::temp_dir().join("kleaner-already-gone.lnk").display().to_string();
+        // Disparu depuis la liste : rien à faire, pas une erreur.
+        *s().trashable.lock().unwrap() = vec![gone.clone()];
+        *s().shortcuts.lock().unwrap() = v(&[&gone, r"C:\x\note.txt"]);
+        *s().advice_files.lock().unwrap() = vec![gone.clone()];
+        assert_eq!(block_on(move_to_trash(vec![gone.clone()], s())).unwrap().files, 0);
+        assert_eq!(block_on(trash_shortcuts(vec![gone.clone()], s())).unwrap().files, 0);
+        assert_eq!(block_on(trash_advice(vec![gone.clone()], s())).unwrap().files, 0);
+        refused("pas un raccourci", block_on(trash_shortcuts(v(&[r"C:\x\note.txt"]), s())));
+        // Program Files : signalé, jamais envoyé à la Corbeille par Kleaner.
+        *s().leftovers.lock().unwrap() = vec![leftovers::Leftover {
+            path: gone.clone(),
+            name: "x".into(),
+            place: leftovers::Place::ProgramFiles,
+            size: 1,
+            modified: 0,
+            trashable: false,
+            warning: None,
+        }];
+        refused("reste signalé seulement", block_on(trash_leftovers(vec![gone], s())));
+    }
+
+    /// Toute commande déclarée est vraiment branchée, et l'inverse : une commande oubliée échouerait seulement au clic.
+    #[test]
+    fn every_command_is_registered_and_used() {
+        let src = include_str!("lib.rs");
+        let code = &src[..src.find("#[cfg(test)]").unwrap()];
+        let declared: std::collections::BTreeSet<&str> = code
+            .split("#[tauri::command]")
+            .skip(1)
+            .filter_map(|c| c.lines().find_map(|l| l.trim_start_matches("async ").strip_prefix("fn ")).and_then(|l| l.split(['(', '<']).next()))
+            .collect();
+        let list = code.split("generate_handler![").nth(1).unwrap().split(']').next().unwrap();
+        let registered: std::collections::BTreeSet<&str> = list.split(',').map(str::trim).filter(|n| !n.is_empty()).collect();
+        assert!(declared.len() > 60);
+        assert_eq!(declared, registered);
+        let api = include_str!("../../src/lib/api.ts");
+        for name in declared {
+            assert!(api.contains(&format!("\"{name}\"")), "{name} n'est pas appelée par l'interface");
+        }
+    }
+
+    #[test]
+    fn read_only_commands_answer() {
+        let kept = ScanState::default();
+        let s = || state(&kept);
+        assert!(list_cleaners().cleaners.len() > 100);
+        assert!(!is_installed() && !is_store() && !mica());
+        assert!(block_on(list_drives()).unwrap().iter().any(|d| d.total > 0));
+        assert_eq!(block_on(explain_paths(v(&[r"C:\Windows"]))).unwrap().len(), 1);
+        assert!(block_on(find_shortcuts(s())).is_ok() && block_on(find_ghosts(s())).is_ok() && block_on(find_advice(s())).is_ok());
+        assert!(block_on(list_startup(s())).unwrap().items.iter().all(|i| i.can_toggle == s().startup.lock().unwrap().contains(&i.id)));
+        assert!(task_choices_are_safe());
+        assert!(check_import("{}".into()).is_err());
+        assert!(open_media(r"C:\Windows\System32\cmd.exe".into()).is_err(), "seulement une photo ou une vidéo");
+        cancel_scan(s());
+        cancel_duplicates(s());
+        cancel_move(s());
+        let st = s();
+        assert!(st.cancel.load(Relaxed) && st.dup_cancel.load(Relaxed) && st.move_cancel.load(Relaxed));
+    }
+
+    fn task_choices_are_safe() -> bool {
+        let json = serde_json::to_value(task_choices()).unwrap();
+        let ids: Vec<&str> = json["allowed"].as_array().unwrap().iter().filter_map(|x| x.as_str()).collect();
+        ids.contains(&"user-temp") && !ids.contains(&"windows-old") && !ids.contains(&"dev-maven")
     }
 
     #[test]

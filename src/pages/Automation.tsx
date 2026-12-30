@@ -102,6 +102,12 @@ export function Automation({ draft, setDraft, elevated, go }: { draft: Draft | n
     setImporting({ name: file.name, text: await file.text() });
   }
 
+  /** Jamais lancée (importée, dupliquée) : l'essai à blanc d'abord, l'assistant l'active ensuite. */
+  function toggle(x: TaskView, on: boolean) {
+    if (on && !x.last && x.refused.length < x.task.clean.length) return setDraft({ id: x.id, enabled: true, task: allowedOnly(x), step: 3, turnOn: true });
+    enableTask(x.id, on).catch(fail);
+  }
+
   const actions = (x: TaskView): [Key, () => void][] => [
     ["task.runNow", () => run(x)],
     ["task.edit", () => setDraft({ id: x.id, enabled: x.enabled, task: x.task })],
@@ -160,7 +166,7 @@ export function Automation({ draft, setDraft, elevated, go }: { draft: Draft | n
             {view.tasks.map((x) => (
               <li key={x.id}>
                 <label className="switch">
-                  <input type="checkbox" role="switch" aria-label={x.task.name} checked={x.enabled} onChange={(e) => enableTask(x.id, e.target.checked).catch(fail)} />
+                  <input type="checkbox" role="switch" aria-label={x.task.name} checked={x.enabled} onChange={(e) => toggle(x, e.target.checked)} />
                 </label>
                 <div>
                   <strong>{x.task.name}</strong>

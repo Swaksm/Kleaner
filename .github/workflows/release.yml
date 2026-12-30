@@ -15,16 +15,34 @@ jobs:
       # Signature SignPath : active seulement quand le secret existe (voir docs/signing.md).
       SIGNING: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # Le jeton qui peut publier n'est pas laissé sur le disque pendant la compilation des dépendances.
+          persist-credentials: false
+      - name: Stable tag matches the version of the app
+        if: ${{ !contains(github.ref_name, '-') }}
+        shell: pwsh
+        run: |
+          $want = $env:GITHUB_REF_NAME.TrimStart('v')
+          $cargo = (Select-String -Path src-tauri/Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches.Groups[1].Value
+          $found = @((Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version, (Get-Content package.json -Raw | ConvertFrom-Json).version, $cargo)
+          if ($found | Where-Object { $_ -ne $want }) { throw "Tag $want, mais les fichiers disent : $($found -join ', ')" }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: src-tauri
       - run: npm ci
+      # Mêmes contrôles que la CI : un tag peut partir d'un commit qu'elle n'a pas vu.
+      - run: npm run lint
+      - run: npm test
+      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
       - run: cargo test --manifest-path src-tauri/Cargo.toml
       # 1. L'exe seul, sans installateur : il est signé AVANT d'être mis dans l'installateur,
       #    sinon l'installateur installerait un exe non signé.
@@ -36,13 +54,13 @@ jobs:
       - name: Upload unsigned exe for signing
         if: env.SIGNING == 'true'
         id: unsigned-exe
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: kleaner-exe-unsigned
           path: src-tauri/target/release/kleaner.exe
       - name: Sign exe with SignPath
         if: env.SIGNING == 'true'
-        uses: signpath/github-action-submit-signing-request@v1
+        uses: signpath/github-action-submit-signing-request@ced31329c0317e779dad2eec2a7c3bb46ea1343e # v1
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
@@ -72,13 +90,13 @@ jobs:
       - name: Upload unsigned installer for signing
         if: env.SIGNING == 'true'
         id: unsigned-setup
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: kleaner-setup-unsigned
           path: kleaner-setup.exe
       - name: Sign installer with SignPath
         if: env.SIGNING == 'true'
-        uses: signpath/github-action-submit-signing-request@v1
+        uses: signpath/github-action-submit-signing-request@ced31329c0317e779dad2eec2a7c3bb46ea1343e # v1
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
@@ -104,7 +122,7 @@ jobs:
           foreach ($f in 'kleaner.exe', 'kleaner-setup.exe') {
             (Get-FileHash $f -Algorithm SHA256).Hash.ToLower() + "  $f" | Out-File -Encoding ascii "$f.sha256"
           }
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: |
             kleaner.exe

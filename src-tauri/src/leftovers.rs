@@ -232,15 +232,19 @@ fn env(k: &str) -> Option<PathBuf> {
 /// et (signalés seulement) Program Files et ProgramData.
 pub fn find(programs: &[Program]) -> Vec<Leftover> {
     let ctx = knowledge::Context::new(programs.to_vec());
-    let quiet = SystemTime::now() - Duration::from_secs(QUIET_DAYS * 86_400);
-    let quiet = quiet.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
-    let name_of = |p: &Path| p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    let owned = |name: &str| programs.iter().any(|prog| owned_by(name, prog));
     // Rattaché à une règle précise, au catalogue ou au dossier d'un programme installé : pas un reste.
     let only_generic = |p: &Path| {
         let e = ctx.explain(&p.display().to_string());
         e.source == Source::Rule && e.rule.as_deref().is_some_and(|r| knowledge::rules().iter().any(|k| k.id == r && k.generic))
     };
+    find_in(programs, &env, &only_generic)
+}
+
+fn find_in(programs: &[Program], env: &dyn Fn(&str) -> Option<PathBuf>, only_generic: &(dyn Fn(&Path) -> bool + Sync)) -> Vec<Leftover> {
+    let quiet = SystemTime::now() - Duration::from_secs(QUIET_DAYS * 86_400);
+    let quiet = quiet.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let name_of = |p: &Path| p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let owned = |name: &str| programs.iter().any(|prog| owned_by(name, prog));
     let system = |name: &str| {
         let n = norm(name);
         SHARED.contains(&n.as_str()) || SYSTEM_PREFIXES.iter().any(|p| n.starts_with(p))
@@ -473,6 +477,63 @@ mod tests {
         assert!(owned_by("Discord", &prog("Discord", "Discord Inc.")));
         assert!(owned_by("ab", &prog("Zzz", "Yyy")), "nom trop court : jamais proposé");
         assert!(!owned_by("Arduino15", &prog("7-Zip 24.08 (x64)", "Igor Pavlov")));
+    }
+
+    /// Un faux profil Windows complet : seuls les dossiers sans propriétaire, vieux et assez gros sont proposés.
+    #[test]
+    fn a_whole_profile_gives_only_real_leftovers() {
+        let root = std::env::temp_dir().join(format!("kleaner-find-all-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let old = SystemTime::now() - Duration::from_secs((QUIET_DAYS + 5) * 86_400);
+        let make = |dir: &str, size: u64, when: SystemTime| {
+            let d = root.join(dir);
+            std::fs::create_dir_all(&d).unwrap();
+            let f = std::fs::File::create(d.join("data.bin")).unwrap();
+            f.set_len(size).unwrap();
+            f.set_modified(when).unwrap();
+        };
+        let big = MIN_SIZE + 1;
+        for d in [r"Local\Oldgame", r"Roaming\Vieuxsoft", r"Local\Programs\Goneapp", r"Local\Discord", r"Local\Microsoft", r"Local\Android", r"home\.android", r"PF\Deadtool", r"Data\Deaddata"] {
+            make(d, big, old);
+        }
+        make(r"Local\Tinything", 10, old);
+        make(r"Local\Freshsoft", big, SystemTime::now());
+        make(r"Local\Ruledsoft", big, old);
+        let env = |k: &str| {
+            let d = match k {
+                "LOCALAPPDATA" => "Local",
+                "APPDATA" => "Roaming",
+                "USERPROFILE" => "home",
+                "ProgramFiles" => "PF",
+                "ProgramData" => "Data",
+                _ => return None,
+            };
+            Some(root.join(d))
+        };
+        // Une règle précise connaît « Ruledsoft » : pas un reste.
+        let generic = |p: &Path| !p.ends_with("Ruledsoft");
+        let found = |programs: &[Program]| {
+            let mut v: Vec<(String, bool, Option<&str>)> = find_in(programs, &env, &generic).into_iter().map(|l| (l.name, l.trashable, l.warning)).collect();
+            v.sort();
+            v
+        };
+        let s = |n: &str, t, w| (n.to_string(), t, w);
+        assert_eq!(
+            found(&[prog("Discord", "Discord Inc.")]),
+            [
+                s(".android", true, Some("android")),
+                s("Android", true, Some("android")),
+                s("Deaddata", false, None),
+                s("Deadtool", false, None),
+                s("Goneapp", true, None),
+                s("Oldgame", true, None),
+                s("Vieuxsoft", true, None),
+            ],
+            "ni récent, ni petit, ni connu d'une règle, ni installé, ni Microsoft"
+        );
+        let with_studio = found(&[prog("Discord", "Discord Inc."), prog("Android Studio", "Google LLC"), prog("Oldgame", "X")]);
+        assert_eq!(with_studio.iter().map(|x| x.0.as_str()).collect::<Vec<_>>(), ["Deaddata", "Deadtool", "Goneapp", "Vieuxsoft"]);
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

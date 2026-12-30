@@ -121,7 +121,8 @@ Avant de commencer : créer un point de restauration Windows (les nettoyages lou
 - [ ] **Sur batterie** et **jeu en plein écran** → tâche repoussée, notée au Journal.
 - [ ] **Corbeille par date** : seuls les éléments supprimés il y a plus de N jours partent.
 - [ ] **Icône près de l'horloge** : prochaine tâche affichée, « Mettre en pause » et « Reprendre » marchent ; la fenêtre se rouvre.
-- [ ] **Exporter puis importer** sur un autre PC → tâches désactivées à l'arrivée.
+- [ ] **Exporter puis importer** sur un autre PC → tâches désactivées à l'arrivée ; les activer ouvre d'abord l'essai à blanc.
+- [ ] **Quitter pendant un nettoyage** (icône → Quitter) → Kleaner se ferme en quelques secondes, la ligne du Journal dit ce qui a été supprimé.
 - [ ] **Exe portable déplacé** avec le démarrage auto actif → Paramètres propose « Réparer ».
 
 ## 11. Paramètres, À propos, désinstallation

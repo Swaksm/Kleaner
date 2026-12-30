@@ -54,7 +54,11 @@ struct Texts {
 
 fn texts() -> Texts {
     use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
-    match unsafe { GetUserDefaultUILanguage() } & 0x3ff {
+    texts_for(unsafe { GetUserDefaultUILanguage() })
+}
+
+fn texts_for(lang: u16) -> Texts {
+    match lang & 0x3ff {
         0x0c => Texts { next: "Prochaine tâche : {name}, {when}", paused: "Tâches en pause", pause: "Tout mettre en pause", resume: "Reprendre les tâches", quit_tasks: "Quitter (les tâches s'arrêtent)", task: "Tâche « {name} »", freed: "{size} libérés.", nothing: "Rien à supprimer cette fois.", failed: "Le nettoyage a échoué. Ouvre le Journal de Kleaner pour voir pourquoi.", off: "Désactivée après 3 échecs de suite. Ouvre Kleaner pour voir pourquoi.", stays_title: "Kleaner reste près de l'horloge", stays: "Tes tâches de nettoyage continuent. Pour tout arrêter : clic droit sur l'icône, puis Quitter.", safe_body_tasks: "{size} peuvent encore partir sans risque, en plus de tes tâches. Ouvre Kleaner pour choisir.", open: "Ouvrir Kleaner", quit: "Quitter", title: "Disque presque plein", body: "{drive} : plus que {free} de libre. Ouvre Kleaner pour voir ce qui peut partir.", safe_title: "Place à libérer", safe_body: "{size} peuvent partir sans risque (caches, fichiers temporaires). Ouvre Kleaner pour choisir : rien n'est supprimé sans toi." },
         0x0a => Texts { next: "Próxima tarea: {name}, {when}", paused: "Tareas en pausa", pause: "Pausar todo", resume: "Reanudar las tareas", quit_tasks: "Salir (las tareas se detienen)", task: "Tarea «{name}»", freed: "{size} liberados.", nothing: "Nada que borrar esta vez.", failed: "La limpieza falló. Abre el Registro de Kleaner para ver por qué.", off: "Desactivada tras 3 fallos seguidos. Abre Kleaner para ver por qué.", stays_title: "Kleaner sigue junto al reloj", stays: "Tus tareas de limpieza continúan. Para detenerlo todo: clic derecho en el icono y Salir.", safe_body_tasks: "{size} más se pueden quitar sin riesgo, además de tus tareas. Abre Kleaner para elegir.", open: "Abrir Kleaner", quit: "Salir", title: "Disco casi lleno", body: "{drive}: solo quedan {free} libres. Abre Kleaner para ver qué se puede quitar.", safe_title: "Espacio para liberar", safe_body: "{size} se pueden quitar sin riesgo (cachés, archivos temporales). Abre Kleaner para elegir: no se borra nada sin ti." },
         0x07 => Texts { next: "Nächste Aufgabe: {name}, {when}", paused: "Aufgaben pausiert", pause: "Alle pausieren", resume: "Aufgaben fortsetzen", quit_tasks: "Beenden (Aufgaben stoppen)", task: "Aufgabe „{name}“", freed: "{size} freigegeben.", nothing: "Diesmal gab es nichts zu löschen.", failed: "Die Bereinigung ist fehlgeschlagen. Öffne das Protokoll in Kleaner, um den Grund zu sehen.", off: "Nach 3 Fehlern in Folge deaktiviert. Öffne Kleaner, um den Grund zu sehen.", stays_title: "Kleaner bleibt neben der Uhr", stays: "Deine Aufgaben laufen weiter. Zum Stoppen: Rechtsklick auf das Symbol, dann Beenden.", safe_body_tasks: "{size} können zusätzlich zu deinen Aufgaben gefahrlos weg. Öffne Kleaner zum Auswählen.", open: "Kleaner öffnen", quit: "Beenden", title: "Laufwerk fast voll", body: "{drive}: nur noch {free} frei. Öffne Kleaner, um zu sehen, was weg kann.", safe_title: "Platz zum Freigeben", safe_body: "{size} können gefahrlos weg (Caches, temporäre Dateien). Öffne Kleaner zum Auswählen: Ohne dich wird nichts gelöscht." },
@@ -154,6 +158,18 @@ pub fn stays(app: &AppHandle) -> bool {
         let _ = app.notification().builder().title(tx.stays_title).body(tx.stays).show();
     }
     true
+}
+
+/// Une tâche vient de se couper toute seule : sans fenêtre ni icône, Kleaner tournerait sans qu'on puisse le voir ni le fermer.
+pub fn quit_if_invisible(app: &AppHandle) {
+    let invisible = || !MINIMIZED.load(Relaxed) && !tasks::any_enabled() && app.webview_windows().is_empty();
+    if invisible() {
+        // Le temps que la notification parte, et que l'utilisateur l'ouvre.
+        std::thread::sleep(Duration::from_secs(10));
+        if invisible() {
+            app.exit(0);
+        }
+    }
 }
 
 /// Démarrage : `minimized` = lancé avec Windows, sans fenêtre.
@@ -294,7 +310,35 @@ fn watch(app: AppHandle) {
 
 #[cfg(test)]
 mod tests {
-    use super::{almost_full, monthly_due};
+    use super::{almost_full, gib, monthly_due, texts_for, when};
+
+    #[test]
+    fn every_language_keeps_its_placeholders() {
+        // fr-FR, es-ES, de-DE, it-IT, pt-BR, ru-RU, zh-CN, en-US.
+        let all = [0x040c, 0x0c0a, 0x0407, 0x0410, 0x0416, 0x0419, 0x0804, 0x0409].map(texts_for);
+        for t in &all {
+            assert!(t.next.contains("{name}") && t.next.contains("{when}"), "{}", t.next);
+            assert!(t.body.contains("{drive}") && t.body.contains("{free}"), "{}", t.body);
+            for s in [t.safe_body, t.safe_body_tasks, t.freed] {
+                assert!(s.contains("{size}"), "{s}");
+            }
+            assert!(t.task.contains("{name}"), "{}", t.task);
+            for s in [t.open, t.quit, t.title, t.safe_title, t.paused, t.pause, t.resume, t.quit_tasks, t.nothing, t.failed, t.off, t.stays_title, t.stays] {
+                assert!(!s.is_empty() && !s.contains('{'), "{s}");
+            }
+        }
+        let quit: std::collections::HashSet<_> = all.iter().map(|t| t.quit_tasks).collect();
+        assert_eq!(quit.len(), 8, "chaque langue a ses propres textes");
+        assert_eq!(texts_for(0x0411).open, "Open Kleaner", "japonais : anglais");
+    }
+
+    #[test]
+    fn sizes_and_hours_are_readable() {
+        assert_eq!([gib(0), gib(12_400_000), gib(2_340_000_000)], ["1 MB", "12 MB", "2.3 GB"]);
+        // Le jour en toutes lettres et l'heure, dans la langue de Windows.
+        let w = when(1_780_000_000);
+        assert!(w.contains(' ') && w.chars().any(char::is_alphabetic) && w.chars().any(|c| c.is_ascii_digit()), "{w}");
+    }
 
     #[test]
     fn under_ten_percent_is_almost_full() {

@@ -210,7 +210,7 @@ pub fn restore_from_trash(paths: &[String], journal_dir: &Path) -> Result<Action
 pub fn bug_report(version: &str, data_dir: &Path) -> Result<PathBuf, String> {
     use crate::system::CREATE_NO_WINDOW;
     use std::os::windows::process::CommandExt;
-    let windows = std::process::Command::new("cmd")
+    let windows = std::process::Command::new(crate::system::tool("cmd.exe"))
         .args(["/C", "ver"])
         .creation_flags(CREATE_NO_WINDOW)
         .output()

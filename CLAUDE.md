@@ -54,19 +54,32 @@ Spécification : `SPEC.md` (révisions en fin de fichier). README et `llms.txt` 
 
 ```bash
 npm test && npm run lint
+npm run coverage                              # tests d'interface + couverture (seuils dans vite.config.ts, jamais baissés)
+cargo llvm-cov --manifest-path src-tauri/Cargo.toml --summary-only   # couverture Rust (cargo install cargo-llvm-cov)
 cargo test --manifest-path src-tauri/Cargo.toml
 cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 npm run tauri build -- --no-bundle            # exe release
 npm run tauri build -- --debug --no-bundle    # exe debug pour l'E2E
-node e2e/run.mjs <kleaner.exe> <msedgedriver.exe>   # E2E sur le vrai exe (tauri-driver installé)
+node e2e/run.mjs <kleaner.exe> <msedgedriver.exe>   # E2E sur le vrai exe (tauri-driver installé, et npm install --no-save webdriverio@9)
 npm run demo:build && npm run demo:shots   # captures du README (mode demo, fausses données, Chrome sans fenêtre)
 npm run demo:build && npm run demo:gif     # GIF du README (docs/img/demo.gif, ffmpeg requis : FFMPEG=<chemin> sinon)
 ```
+
+Tests d'interface (`src/**/*.test.tsx`, Testing Library) : `src/test/tauri.ts` remplace Tauri par les réponses de la démo ; `answer(cmd, fn)` change une réponse, `sent(cmd)` rend les appels reçus ; aides dans `src/test/ui.ts`. `pages.test.tsx` ouvre chaque page dans les 8 langues et vérifie qu'ouvrir une page ne modifie rien. Côté Rust, une fonction qui lit la machine est séparée de celle qui décide (`disk_item`, `find_in`, `free_up_in`…) pour tester la décision ; `lib.rs::tests` appelle chaque commande destructive avec un chemin jamais listé.
 
 Mode demo (`src/demo/`, `vite --mode demo`) : remplace Tauri par des données fictives (vraies règles de `knowledge.json` pour les verdicts). Jamais dans l'exe. Paramètres d'adresse : `page`, `lang`, `theme`, `autoscan`, `scan=0`, `scroll`, `tour`, `moved`, `tasks=0`, `paused`. Modifier l'interface ou les règles : relancer les captures.
 
 Cargo n'est pas dans le PATH de PowerShell : préfixer `$env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"`.
 Mesures sur la vraie machine : tests `#[ignore]` (`scan::tests::bench`, `catalog::tests::estimate_real`, `knowledge::tests::real`, `duplicates::real`, `leftovers::tests::real`, `system::tests::real`) avec `--release -- --ignored --nocapture`.
+
+## Sécurité : règles de code (audit du 30/12/2026)
+
+- **Programme de Windows** : toujours `system::tool("…exe")` (chemin complet), jamais un nom seul ; winget par `winget_command()`.
+- **Droits admin sans invite** (démarrage, tâches) : `updater::is_protected()` (dans Program Files, lu dans HKLM), pas `is_installed()`.
+- **Dossiers vitaux et personnels** (`guard::Vital`) : jamais vidés, même si `TEMP` pointe dessus.
+- **Fichiers de `%LOCALAPPDATA%\Kleaner`** : modifiables par n'importe quel programme, donc revérifiés avant usage (`tasks::sane`, `programs::only_uninstall_keys`), et bloqués entre la vérification et l'usage (`updater::Setup`).
+- **Fermeture pendant un nettoyage** : `catalog::QUITTING` arrête la suppression, la ligne du journal est écrite, puis Kleaner se ferme.
+- **Actions GitHub** épinglées par empreinte (étiquette en commentaire).
 
 ## Pièges déjà rencontrés
 
@@ -94,7 +107,7 @@ Mesures sur la vraie machine : tests `#[ignore]` (`scan::tests::bench`, `catalog
 
 ## En cours
 
-- **2.0.0** (#7, #8) : codée sur la branche `v2` (feu vert de swaks le 26/12/2026), wireframes dans `docs/wireframes/2.0.0.html`. Ne pas fusionner dans `main`, taguer ni publier (rc comprise) sans son accord. Reste à essayer en vrai : `docs/tests-manuels.md`, partie « 10 bis ». `e2e/run.mjs` adapté à la nouvelle navigation, pas encore relancé.
+- **2.0.0** (#7, #8) : codée sur la branche `v2` (feu vert de swaks le 26/12/2026), wireframes dans `docs/wireframes/2.0.0.html`. Ne pas fusionner dans `main`, taguer ni publier (rc comprise) sans son accord. Reste à essayer en vrai : `docs/tests-manuels.md`, partie « 10 bis ». `e2e/run.mjs` adapté à la nouvelle navigation, pas encore relancé. rc1 publiée le 27/12/2026 ; elle contient les défauts corrigés par l'audit du 30/12/2026 : une rc2 est nécessaire avant la stable.
 - **SignPath** : refusé pour l'instant (il faut plus d'étoiles et de visibilité) ; README sans mention de signature. À redemander plus tard. Une fois acceptée : projet `kleaner`, politique `release-signing`, configuration `portable-exe`, secret et variable dans GitHub (`docs/signing.md`).
 - **E2E en CI** : en lancement manuel. Sur les machines GitHub, WebView2 n'ouvre pas son port de débogage (« DevToolsActivePort file doesn't exist ») alors que l'exe démarre. En local, tout passe.
 - **Jamais testés en vrai** : nettoyages lourds (Windows.old, DISM, hibernation, points de restauration, CompactOS), création d'un point de restauration avant nettoyage lourd, retrait d'une appli préinstallée, recherche Windows Update, mise à jour d'une appli par winget, restauration et OneDrive dans l'exe.

@@ -72,7 +72,10 @@ pub fn find() -> Result<Vec<BrokenShortcut>, String> {
         .filter(|d| matches!(d.kind, DriveKind::Fixed | DriveKind::Removable))
         .map(|d| d.root.to_lowercase())
         .collect();
-    let folders = folders();
+    find_in(&folders(), &roots)
+}
+
+fn find_in(folders: &[(PathBuf, &'static str, bool)], roots: &[String]) -> Result<Vec<BrokenShortcut>, String> {
     if folders.is_empty() {
         return Ok(Vec::new());
     }
@@ -85,7 +88,7 @@ pub fn find() -> Result<Vec<BrokenShortcut>, String> {
     let mut out: Vec<BrokenShortcut> = rows
         .into_iter()
         // « Tombstones » : Windows y garde la trace des épingles retirées de la barre des tâches.
-        .filter(|r| !r.path.to_lowercase().contains(r"\tombstones\") && is_broken(&r.target, &roots))
+        .filter(|r| !r.path.to_lowercase().contains(r"\tombstones\") && is_broken(&r.target, roots))
         .filter_map(|r| {
             let lower = r.path.to_lowercase();
             let (_, place, machine) = folders.iter().filter(|(p, ..)| lower.starts_with(&p.display().to_string().to_lowercase())).max_by_key(|(p, ..)| p.as_os_str().len())?;
@@ -119,6 +122,36 @@ mod tests {
         let roots = vec![format!("{drive}:\\")];
         assert!(!is_broken(&real.display().to_string(), &roots));
         assert!(is_broken(&dir.join("gone.exe").display().to_string(), &roots));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// De vrais `.lnk` créés par Windows : seul celui dont la cible a disparu est trouvé.
+    #[test]
+    fn finds_only_the_dead_shortcut() {
+        let dir = std::env::temp_dir().join(format!("kleaner-lnk-find-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (desk, bar) = (dir.join("desk"), dir.join("bar"));
+        std::fs::create_dir_all(desk.join("sub")).unwrap();
+        std::fs::create_dir_all(bar.join("Tombstones")).unwrap();
+        let real = dir.join("here.exe");
+        std::fs::write(&real, b"x").unwrap();
+        let q = |p: &std::path::Path| crate::system::ps_quote(&p.display().to_string());
+        let make = |lnk: PathBuf, target: PathBuf| format!("$s = $sh.CreateShortcut({}); $s.TargetPath = {}; $s.Save();", q(&lnk), q(&target));
+        let script = [
+            make(desk.join("ok.lnk"), real),
+            make(desk.join(r"sub\dead.lnk"), dir.join("gone.exe")),
+            make(bar.join(r"Tombstones\old.lnk"), dir.join("gone.exe")),
+        ]
+        .concat();
+        let (_, err, ok) = crate::system::ps_run(&format!("$sh = New-Object -ComObject WScript.Shell; {script}")).unwrap();
+        assert!(ok, "{err}");
+        let roots = vec![format!("{}\\", dir.display().to_string()[..2].to_lowercase())];
+        let got = find_in(&[(desk.clone(), "desktop", false), (bar, "taskbar", false)], &roots).unwrap();
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert!(got[0].path.ends_with(r"sub\dead.lnk") && got[0].target.ends_with("gone.exe"));
+        assert_eq!((got[0].place, got[0].machine), ("desktop", false));
+        assert!(got[0].modified > 0);
+        assert!(find_in(&[], &roots).unwrap().is_empty());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

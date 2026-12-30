@@ -94,7 +94,7 @@ pub fn set(on: bool, journal_dir: &Path) -> Result<(), String> {
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let script = if on {
-        create_script(&exe, crate::updater::is_installed())
+        create_script(&exe, crate::updater::is_protected())
     } else {
         format!("Unregister-ScheduledTask -TaskName {} -Confirm:$false -ErrorAction SilentlyContinue", quote(TASK))
     };
@@ -112,7 +112,7 @@ pub fn set(on: bool, journal_dir: &Path) -> Result<(), String> {
 /// Possible seulement quand Kleaner tourne en admin, ce que fait justement cette tâche à l'ouverture de session.
 /// Une tâche désactivée (page Démarrage) n'est pas touchée. Journalisé.
 pub fn downgrade_portable(journal_dir: &Path) {
-    if store::is_packaged() || crate::updater::is_installed() || !crate::elevation::is_elevated() {
+    if store::is_packaged() || crate::updater::is_protected() || !crate::elevation::is_elevated() {
         return;
     }
     let script = format!("$t = Get-ScheduledTask -TaskName {} -ErrorAction SilentlyContinue; if ($t) {{ \"$($t.Principal.RunLevel)|$($t.State)\" }}", quote(TASK));
@@ -131,6 +131,19 @@ pub fn downgrade_portable(journal_dir: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Lecture de la vraie tâche de démarrage ; sans droits admin, changer le réglage est refusé et rien n'est journalisé.
+    #[test]
+    fn state_is_consistent_and_changes_need_admin() {
+        assert!(!enabled() || exists(), "active, donc présente");
+        assert!(!broken() || enabled(), "cassée : seulement si elle est active");
+        if !crate::elevation::is_elevated() {
+            let dir = std::env::temp_dir().join(format!("kleaner-autostart-{}", std::process::id()));
+            assert!(set(true, &dir).unwrap_err().contains("Admin"));
+            downgrade_portable(&dir);
+            assert!(!dir.exists());
+        }
+    }
 
     #[test]
     fn script_quotes_the_path_and_runs_minimized_as_admin() {

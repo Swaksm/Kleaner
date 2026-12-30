@@ -163,6 +163,11 @@ pub fn list() -> Result<Vec<App>, String> {
     );
     let json = out.lines().last().unwrap_or("");
     let packages: Vec<Package> = serde_json::from_str(json).map_err(|e| if ok { e.to_string() } else { out.clone() })?;
+    Ok(removable(packages))
+}
+
+/// Seulement les paquets de `KNOWN`, par ordre alphabétique.
+fn removable(packages: Vec<Package>) -> Vec<App> {
     let mut apps: Vec<App> = packages
         .into_iter()
         .filter_map(|p| {
@@ -172,7 +177,7 @@ pub fn list() -> Result<Vec<App>, String> {
         })
         .collect();
     apps.sort_by_key(|a| a.name.to_lowercase());
-    Ok(apps)
+    apps
 }
 
 /// Un nom de paquet ne contient que ces caractères : rien d'autre n'arrive jusqu'à PowerShell.
@@ -231,6 +236,28 @@ mod tests {
         assert_eq!(known("Microsoft.XboxGamingOverlay").and_then(|k| k.warn), Some("gamebar"));
         assert!(known("Microsoft.BingWeatherBeta").is_none(), "nom exact");
         assert!(matches("*.Duolingo*", "D5EA27B7.Duolingo-LearnLanguagesforFree"));
+    }
+
+    #[test]
+    fn only_known_packages_are_proposed() {
+        let p = |name: &str, dir: &Path| Package { name: name.into(), package_full_name: format!("{name}_1"), package_family_name: format!("{name}_x"), install_location: dir.display().to_string() };
+        let dir = std::env::temp_dir().join(format!("kleaner-debloat-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("app.exe"), b"12345").unwrap();
+        let none = Path::new("");
+        let apps = removable(vec![p("king.com.CandyCrushSaga", none), p("Microsoft.WindowsStore", none), p("Une.Appli.Inconnue", none), p("Microsoft.BingWeather", &dir)]);
+        assert_eq!(apps.iter().map(|a| (a.name.as_str(), a.size)).collect::<Vec<_>>(), [("Candy Crush (King)", 0), ("MSN Weather", 5)]);
+        assert_eq!((apps[1].id.as_str(), apps[1].family.as_str()), ("Microsoft.BingWeather_1", "Microsoft.BingWeather_x"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Un nom douteux est refusé avant PowerShell : rien de lancé, rien au journal.
+    #[test]
+    fn a_strange_id_is_never_run() {
+        let dir = std::env::temp_dir().join(format!("kleaner-debloat-id-{}", std::process::id()));
+        let r = remove(&["x'; Remove-Item C:\\ -Recurse; '".into(), String::new()], &dir);
+        assert!(r.iter().all(|r| r.error.as_deref().is_some_and(|e| e.starts_with("Refused"))), "{r:?}");
+        assert!(!dir.exists());
     }
 
     #[test]

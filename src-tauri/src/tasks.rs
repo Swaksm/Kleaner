@@ -185,7 +185,7 @@ pub enum Refusal {
     Ask,
     /// Commande Windows (Windows Update, optimisation de livraison…) : elle ignore l'âge des fichiers et peut gêner un service.
     Manual,
-    /// Droits admin : version installée seulement (l'exe portable peut être remplacé par n'importe quel programme).
+    /// Droits admin : version installée dans Program Files seulement (l'exe portable peut être remplacé par n'importe quel programme).
     Admin,
 }
 
@@ -206,7 +206,7 @@ fn check_for(id: &str, installed: bool) -> Result<&'static Cleaner, Refusal> {
 }
 
 pub fn check(id: &str) -> Result<&'static Cleaner, Refusal> {
-    check_for(id, updater::is_installed())
+    check_for(id, updater::is_protected())
 }
 
 /// Le nettoyage du catalogue avec les options de la tâche : elles ne peuvent que garder plus de fichiers.
@@ -232,16 +232,22 @@ fn known_apps() -> Vec<String> {
 /// Remet la tâche au propre, ou dit ce qui ne va pas.
 fn validate(mut t: Task) -> Result<Task, String> {
     t.name = t.name.trim().to_string();
-    if t.name.is_empty() || t.name.chars().count() > 80 || t.name.chars().any(char::is_control) {
-        return Err("Task name: 1 to 80 characters".into());
-    }
     let mut seen = std::collections::HashSet::new();
     t.clean.retain(|id| seen.insert(id.clone()));
-    if t.clean.is_empty() {
-        return Err("Task without any cleanup".into());
-    }
     if let Some((id, why)) = t.clean.iter().find_map(|id| check(id).err().map(|e| (id, e))) {
         return Err(format!("Refused in a task: {id} ({why:?})"));
+    }
+    check_rules(&t)?;
+    Ok(t)
+}
+
+/// Nom, déclencheur et options dans les limites. Revu aussi à la lecture de `tasks.json` (voir `sane`).
+fn check_rules(t: &Task) -> Result<(), String> {
+    if t.name.trim().is_empty() || t.name.chars().count() > 80 || t.name.chars().any(char::is_control) {
+        return Err("Task name: 1 to 80 characters".into());
+    }
+    if t.clean.is_empty() {
+        return Err("Task without any cleanup".into());
     }
     match &t.when {
         When::Startup { delay_minutes } if *delay_minutes > 24 * 60 => return Err("Startup delay: 24 hours at most".into()),
@@ -261,7 +267,7 @@ fn validate(mut t: Task) -> Result<Task, String> {
     if t.options.min_age_days > 3650 || t.options.recycle_bin_min_age_days > 3650 || t.options.min_free_mb > 1_000_000 {
         return Err("Option out of range".into());
     }
-    Ok(t)
+    Ok(())
 }
 
 /// « HH:MM » → minutes depuis minuit.
@@ -421,11 +427,34 @@ fn file() -> PathBuf {
     journal::data_dir().join("tasks.json")
 }
 
+/// Le fichier a pu être modifié à la main : une tâche hors limites (« toutes les 0 heures ») est gardée mais coupée,
+/// et une date dans le futur (horloge du PC corrigée depuis) ne repousse pas les passages pendant des années.
+fn sane(mut c: Config, now: u64) -> Config {
+    for s in &mut c.tasks {
+        s.enabled &= check_rules(&s.task).is_ok();
+        s.state.since = s.state.since.min(now);
+        s.state.retry_at = s.state.retry_at.min(now + RETRY);
+    }
+    c
+}
+
 /// Fichier illisible : mis de côté (jamais écrasé), et aucune tâche ne tourne.
 fn load(file: &Path) -> Config {
-    let Ok(text) = std::fs::read_to_string(file) else { return Config::default() };
-    match serde_json::from_str::<Config>(&text) {
-        Ok(c) if c.kleaner == FORMAT => c,
+    // Bloqué un instant par un antivirus ou une sauvegarde : on insiste, sinon les tâches seraient oubliées.
+    let read = || (0..10).find_map(|i| match std::fs::read(file) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+            std::thread::sleep(Duration::from_millis(if i < 9 { 200 } else { 0 }));
+            None
+        }
+        r => Some(r.ok()),
+    });
+    let text = match read() {
+        Some(None) => return Config::default(),
+        Some(Some(b)) => b,
+        None => Vec::new(),
+    };
+    match serde_json::from_slice::<Config>(&text) {
+        Ok(c) if c.kleaner == FORMAT => sane(c, now()),
         _ => {
             let _ = std::fs::rename(file, file.with_file_name(format!("tasks-unreadable-{}.json", now())));
             Config::default()
@@ -478,8 +507,10 @@ pub fn paused() -> bool {
 
 /// Prochaine tâche prévue à une heure connue : (nom, heure).
 pub fn next() -> Option<(String, u64)> {
-    let c = config();
-    let now = now();
+    next_in(&config(), now())
+}
+
+fn next_in(c: &Config, now: u64) -> Option<(String, u64)> {
     c.tasks.iter().filter_map(|s| next_run(s, now).map(|t| (s.task.name.clone(), t))).min_by_key(|(_, t)| *t)
 }
 
@@ -513,8 +544,10 @@ fn refused(ids: &[String]) -> Vec<Refused> {
 }
 
 pub fn view() -> TasksView {
-    let c = config();
-    let now = now();
+    view_of(&config(), now())
+}
+
+fn view_of(c: &Config, now: u64) -> TasksView {
     TasksView {
         paused: c.paused,
         tasks: c
@@ -547,16 +580,21 @@ pub fn choices() -> Choices {
 /// Crée (`id` absent) ou modifie une tâche. Modifier remet le calendrier à zéro, pas le total libéré.
 pub fn save(app: &AppHandle, id: Option<u32>, task: Task, enabled: bool) -> Result<u32, String> {
     let task = validate(task)?;
-    change(app, |c| match id {
-        Some(id) => {
-            let s = find(c, id)?;
-            s.state = State { since: now(), total_bytes: s.state.total_bytes, last: s.state.last.take(), ..Default::default() };
-            s.task = task;
-            s.enabled = enabled;
-            Ok(id)
-        }
-        None => Ok(add(c, task, enabled)),
-    })
+    change(app, |c| put(c, id, task, enabled))
+}
+
+fn put(c: &mut Config, id: Option<u32>, task: Task, enabled: bool) -> Result<u32, String> {
+    let Some(id) = id else { return Ok(add(c, task, enabled)) };
+    let s = find(c, id)?;
+    s.state = restarted(&mut s.state);
+    s.task = task;
+    s.enabled = enabled;
+    Ok(id)
+}
+
+/// Calendrier compté à partir de maintenant ; le total libéré et le dernier passage restent.
+fn restarted(s: &mut State) -> State {
+    State { since: now(), total_bytes: s.total_bytes, last: s.last.take(), ..Default::default() }
 }
 
 fn add(c: &mut Config, task: Task, enabled: bool) -> u32 {
@@ -566,18 +604,20 @@ fn add(c: &mut Config, task: Task, enabled: bool) -> u32 {
 }
 
 pub fn enable(app: &AppHandle, id: u32, on: bool) -> Result<(), String> {
-    change(app, |c| {
-        let s = find(c, id)?;
-        if on {
-            // Tout est refusé (catalogue changé) : l'activer ne ferait rien.
-            if s.task.clean.iter().all(|id| check(id).is_err()) {
-                return Err("Refused: no cleanup of this task is allowed any more".into());
-            }
-            s.state = State { since: now(), total_bytes: s.state.total_bytes, last: s.state.last.take(), ..Default::default() };
+    change(app, |c| turn(c, id, on))
+}
+
+fn turn(c: &mut Config, id: u32, on: bool) -> Result<(), String> {
+    let s = find(c, id)?;
+    if on {
+        // Tout est refusé (catalogue changé) : l'activer ne ferait rien.
+        if s.task.clean.iter().all(|id| check(id).is_err()) {
+            return Err("Refused: no cleanup of this task is allowed any more".into());
         }
-        s.enabled = on;
-        Ok(())
-    })
+        s.state = restarted(&mut s.state);
+    }
+    s.enabled = on;
+    Ok(())
 }
 
 pub fn delete(app: &AppHandle, id: u32) -> Result<(), String> {
@@ -608,7 +648,11 @@ fn shared(tasks: Vec<Task>) -> Result<String, String> {
 }
 
 pub fn export(ids: &[u32]) -> Result<String, String> {
-    let tasks: Vec<Task> = config().tasks.iter().filter(|s| ids.contains(&s.id)).map(|s| s.task.clone()).collect();
+    export_from(&config(), ids)
+}
+
+fn export_from(c: &Config, ids: &[u32]) -> Result<String, String> {
+    let tasks: Vec<Task> = c.tasks.iter().filter(|s| ids.contains(&s.id)).map(|s| s.task.clone()).collect();
     if tasks.is_empty() { Err("No task to export".into()) } else { shared(tasks) }
 }
 
@@ -812,6 +856,7 @@ fn record(app: &AppHandle, id: u32, last: &Last, pending: Vec<String>) {
         e.error = last.detail.clone();
         let _ = journal::append(&journal::data_dir(), &e);
         tray::notify_task(app, &name, tray::TaskNews::Off);
+        tray::quit_if_invisible(app);
     } else if failed {
         let _ = app.emit("tasks-changed", ());
     }
@@ -870,7 +915,7 @@ fn execute(app: &AppHandle, id: u32, trigger: Trigger, stop: &dyn Fn() -> bool, 
             return Ok(Last::default());
         }
     };
-    let p = plan(&ids, &s.task.options, &catalog::process_list(), updater::is_installed(), crate::elevation::is_elevated());
+    let p = plan(&ids, &s.task.options, &catalog::process_list(), updater::is_protected(), crate::elevation::is_elevated());
     let open: Vec<String> = p.blocked.iter().flat_map(|b| b.1.iter().cloned()).collect();
     let mut pending: Vec<String> = p.blocked.into_iter().map(|b| b.0).collect();
     if p.ready.is_empty() {
@@ -894,7 +939,7 @@ fn execute(app: &AppHandle, id: u32, trigger: Trigger, stop: &dyn Fn() -> bool, 
     let total = p.ready.len();
     let (mut last, mut errors) = (Last::default(), Vec::new());
     for (n, c) in p.ready.iter().enumerate() {
-        if stop() {
+        if stop() || catalog::QUITTING.load(std::sync::atomic::Ordering::Relaxed) {
             break;
         }
         on_step(n, total, &c.id, None);
@@ -1148,6 +1193,122 @@ mod tests {
     }
 
     #[test]
+    fn editing_or_enabling_restarts_the_schedule_but_keeps_the_history() {
+        let mut c = Config::default();
+        let id = put(&mut c, None, task(&["user-temp"], SUNDAY()), false).unwrap();
+        let done = Last { ts: 10, bytes: 5, ..Default::default() };
+        c.tasks[0].state = State { since: 10, last: Some(done.clone()), total_bytes: 5, failures: 2, pending: vec!["x".into()], retry_at: 20 };
+        turn(&mut c, id, true).unwrap();
+        let s = &c.tasks[0].state;
+        assert!(c.tasks[0].enabled && s.since > 1_700_000_000, "jamais de passage « en retard » à l'activation");
+        assert_eq!((s.failures, s.pending.len(), s.total_bytes, s.last.as_ref()), (0, 0, 5, Some(&done)));
+        turn(&mut c, id, false).unwrap();
+        assert!(!c.tasks[0].enabled && next_in(&c, now()).is_none());
+        let renamed = Task { name: "Other".into(), ..task(&["thumbnails"], SUNDAY()) };
+        assert_eq!(put(&mut c, Some(id), renamed, true), Ok(id));
+        assert_eq!((c.tasks.len(), c.tasks[0].task.name.as_str(), c.tasks[0].state.total_bytes), (1, "Other", 5));
+        assert!(put(&mut c, Some(99), task(&["user-temp"], SUNDAY()), true).is_err() && turn(&mut c, 99, true).is_err());
+        // Plus rien d'autorisé : impossible à activer, mais toujours possible à couper.
+        c.tasks[0].task.clean = vec!["windows-old".into()];
+        assert!(turn(&mut c, id, true).unwrap_err().starts_with("Refused"));
+        assert!(turn(&mut c, id, false).is_ok());
+    }
+
+    #[test]
+    fn the_view_shows_the_next_run_and_what_is_refused() {
+        let mut c = Config::default();
+        let hours = |every| When::Every { every, unit: Unit::Hours };
+        add(&mut c, Task { name: "Late".into(), ..task(&["user-temp"], hours(10)) }, true);
+        add(&mut c, Task { name: "Soon".into(), ..task(&["user-temp", "windows-old"], hours(2)) }, true);
+        add(&mut c, Task { name: "Off".into(), ..task(&["user-temp"], hours(1)) }, false);
+        for s in &mut c.tasks {
+            s.state.since = 1000;
+        }
+        assert_eq!(next_in(&c, 1000), Some(("Soon".into(), 1000 + 2 * HOUR)));
+        // Un nouvel essai en attente passe avant l'heure prévue.
+        (c.tasks[0].state.pending, c.tasks[0].state.retry_at) = (vec!["user-temp".into()], 1000 + RETRY);
+        assert_eq!(next_in(&c, 1000), Some(("Late".into(), 1000 + RETRY)));
+        let json = serde_json::to_value(view_of(&c, 1000)).unwrap();
+        assert_eq!(json["tasks"][1]["refused"], serde_json::json!([{ "id": "windows-old", "why": "heavy" }]));
+        assert_eq!((json["paused"].as_bool(), json["tasks"][2]["nextRun"].is_null()), (Some(false), true));
+        let days = scheduled(&When::Every { every: 2, unit: Unit::Days }, 1000, 0, 0, 0);
+        assert_eq!((days, scheduled(&When::Close { apps: vec![] }, 0, 0, 0, 0)), (Some(1000 + 2 * DAY), None));
+    }
+
+    #[test]
+    fn exported_tasks_carry_no_history_and_come_back_the_same() {
+        let mut c = Config::default();
+        let a = add(&mut c, task(&["user-temp"], When::Startup { delay_minutes: 3 }), true);
+        add(&mut c, Task { name: "Secret".into(), ..task(&["thumbnails"], SUNDAY()) }, true);
+        c.tasks[0].state.total_bytes = 123_456;
+        let text = export_from(&c, &[a]).unwrap();
+        assert!(!text.contains("123456") && !text.contains("enabled") && !text.contains("Secret"), "{text}");
+        let back = read_shared(&format!("\u{feff}{text}")).unwrap();
+        assert_eq!(back[0].task.as_ref(), Some(&c.tasks[0].task));
+        assert!(export_from(&c, &[]).is_err() && export_from(&c, &[99]).is_err());
+    }
+
+    #[test]
+    fn huge_or_strange_files_are_refused() {
+        assert!(read_shared(&" ".repeat(1_000_001)).unwrap_err().contains("too big"));
+        let one = serde_json::to_value(task(&["user-temp"], SUNDAY())).unwrap();
+        let many = serde_json::json!({ "kleaner": 1, "tasks": vec![one; 201] }).to_string();
+        assert!(read_shared(&many).unwrap_err().contains("200"));
+        for bad in ["", "[]", "null", "{\"kleaner\":\"1\"}", "{\"kleaner\":1,\"tasks\":5}"] {
+            assert!(read_shared(bad).is_err(), "{bad}");
+        }
+        // Seulement des nettoyages refusés : rien d'importable, et la raison est donnée.
+        let heavy = shared(vec![task(&["windows-old"], SUNDAY())]).unwrap();
+        let items = read_shared(&heavy).unwrap();
+        assert!(items[0].task.is_none() && items[0].refused[0].why == Refusal::Heavy);
+        assert_eq!(merge(&mut Config::default(), items, &[Choice::Add]), 0);
+    }
+
+    /// Un nom libre se trouve toujours, sans dépasser la limite de 80 caractères.
+    #[test]
+    fn names_stay_unique_and_short() {
+        let mut c = Config::default();
+        let long = "é".repeat(80);
+        for _ in 0..12 {
+            let name = free_name(&c, &long);
+            assert!(name.chars().count() <= 80);
+            add(&mut c, Task { name, ..task(&["user-temp"], SUNDAY()) }, false);
+        }
+        let names: std::collections::HashSet<_> = c.tasks.iter().map(|s| s.task.name.clone()).collect();
+        assert_eq!(names.len(), 12);
+        assert!(c.tasks.iter().all(|s| check_rules(&s.task).is_ok()));
+    }
+
+    #[test]
+    fn a_dry_run_uses_the_options_of_the_task() {
+        let mut t = task(&["user-temp", BIN], SUNDAY());
+        t.options.min_age_days = 12;
+        let c = cleaners_of(t).unwrap();
+        assert_eq!(c.iter().map(|c| c.older_than_hours).collect::<Vec<_>>(), [12 * 24, 30 * 24]);
+        assert!(cleaners_of(task(&["windows-old"], SUNDAY())).is_err());
+    }
+
+    #[test]
+    fn a_task_that_cannot_be_saved_changes_nothing() {
+        let dir = std::env::temp_dir().join(format!("kleaner-tasks-ro-{}", std::process::id()));
+        // Un dossier à la place du fichier : l'écriture échoue.
+        let f = dir.join("tasks.json");
+        std::fs::create_dir_all(&f).unwrap();
+        std::fs::write(f.join("x"), b"x").unwrap();
+        assert!(store(&f, &Config::default()).unwrap_err().starts_with("Tasks not saved"));
+        assert!(f.join("x").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn the_pc_state_is_readable() {
+        assert!(logon() <= now() && started() <= now());
+        let _ = (on_battery(), full_screen());
+        let t = local_time(now());
+        assert!(t.wYear >= 2026 && (1..=12).contains(&t.wMonth));
+    }
+
+    #[test]
     fn unreadable_file_is_kept_aside() {
         let dir = std::env::temp_dir().join(format!("kleaner-tasks-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -1160,6 +1321,42 @@ mod tests {
         assert!(load(&f).tasks.is_empty());
         assert!(std::fs::read_dir(&dir).unwrap().flatten().any(|e| e.file_name().to_string_lossy().starts_with("tasks-unreadable")));
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_locked_file_is_never_taken_for_an_empty_one() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = std::env::temp_dir().join(format!("kleaner-tasks-lock-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let f = dir.join("tasks.json");
+        assert_eq!(load(&f), Config::default(), "pas encore de fichier");
+        let mut c = Config::default();
+        add(&mut c, task(&["user-temp"], SUNDAY()), true);
+        store(&f, &c).unwrap();
+        let lock = std::fs::OpenOptions::new().read(true).share_mode(0).open(&f).unwrap();
+        let read = std::thread::spawn({
+            let f = f.clone();
+            move || load(&f)
+        });
+        std::thread::sleep(Duration::from_millis(500));
+        drop(lock);
+        assert_eq!(read.join().unwrap(), c, "lu dès que le fichier est libre");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_file_edited_by_hand_cannot_loop_nor_sleep_for_years() {
+        let mut c = Config::default();
+        add(&mut c, task(&["user-temp"], When::Every { every: 0, unit: Unit::Hours }), true);
+        add(&mut c, task(&["user-temp"], When::Every { every: u32::MAX, unit: Unit::Days }), true);
+        add(&mut c, Task { name: "bad\u{7}name".into(), ..task(&["user-temp"], SUNDAY()) }, true);
+        add(&mut c, Task { options: Options { min_free_mb: u64::MAX, ..Default::default() }, ..task(&["user-temp"], SUNDAY()) }, true);
+        // Nettoyage devenu interdit : la tâche reste active, `plan` le refuse à chaque passage.
+        add(&mut c, task(&["windows-old", "user-temp"], SUNDAY()), true);
+        c.tasks[4].state = State { since: 5000, retry_at: 1 << 40, ..Default::default() };
+        let c = sane(c, 1000);
+        assert_eq!(c.tasks.iter().map(|s| s.enabled).collect::<Vec<_>>(), [false, false, false, false, true]);
+        assert_eq!((c.tasks[4].state.since, c.tasks[4].state.retry_at), (1000, 1000 + RETRY));
     }
 
     #[test]

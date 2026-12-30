@@ -44,14 +44,17 @@ pub fn data_dir() -> PathBuf {
 pub fn append(dir: &Path, entry: &Entry) -> io::Result<()> {
     fs::create_dir_all(dir)?;
     let mut f = OpenOptions::new().create(true).append(true).open(dir.join(FILE))?;
-    let line = serde_json::to_string(entry).map_err(io::Error::other)?;
-    writeln!(f, "{line}")
+    let mut line = serde_json::to_string(entry).map_err(io::Error::other)?;
+    line.push('\n');
+    // Une seule écriture : une tâche automatique et une action à la main ne mélangent jamais leurs lignes.
+    f.write_all(line.as_bytes())
 }
 
 /// Les `n` dernières entrées, la plus récente en premier. Les lignes illisibles sont ignorées.
 pub fn read_last(dir: &Path, n: usize) -> io::Result<Vec<Entry>> {
-    let text = match fs::read_to_string(dir.join(FILE)) {
-        Ok(t) => t,
+    // Octets abîmés (coupure de courant) : la ligne touchée est ignorée, pas tout le journal.
+    let text = match fs::read(dir.join(FILE)) {
+        Ok(b) => String::from_utf8_lossy(&b).into_owned(),
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(e) => return Err(e),
     };
@@ -106,6 +109,30 @@ mod tests {
         append(&d, &Entry::new("ok2")).unwrap();
         let got = read_last(&d, 10).unwrap();
         assert_eq!(got.iter().map(|e| e.action.as_str()).collect::<Vec<_>>(), ["ok2", "ok1"]);
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn damaged_bytes_only_lose_their_line() {
+        let d = temp("bytes");
+        append(&d, &Entry::new("ok1")).unwrap();
+        OpenOptions::new().append(true).open(d.join(FILE)).unwrap().write_all(b"{\"ts\":1,\xff\xfe\0\n").unwrap();
+        append(&d, &Entry::new("ok2")).unwrap();
+        assert_eq!(read_last(&d, 10).unwrap().iter().map(|e| e.action.as_str()).collect::<Vec<_>>(), ["ok2", "ok1"]);
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn lines_written_at_the_same_time_stay_whole() {
+        let d = temp("threads");
+        fs::create_dir_all(&d).unwrap();
+        std::thread::scope(|s| {
+            for t in 0..8 {
+                let d = &d;
+                s.spawn(move || (0..50).for_each(|i| append(d, &Entry { paths: vec!["x".repeat(500)], ..Entry::new(format!("{t}-{i}")) }).unwrap()));
+            }
+        });
+        assert_eq!(read_last(&d, usize::MAX).unwrap().len(), 400);
         fs::remove_dir_all(&d).unwrap();
     }
 

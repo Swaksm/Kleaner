@@ -189,15 +189,29 @@ pub fn relaunch_as_admin() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn is_elevated_does_not_crash() {
-        let _ = super::is_elevated();
-    }
+    use super::*;
 
     #[test]
     fn elevated_is_never_a_standard_account() {
-        if super::is_elevated() {
-            assert!(!super::is_standard_account());
-        }
+        assert!(!(is_elevated() && is_standard_account()));
+    }
+
+    #[test]
+    fn unknown_privilege_is_refused() {
+        assert!(!enable_privilege("SeKleanerPrivilege"));
+        // Sans droits admin, Windows n'accorde pas la lecture des dossiers réservés.
+        assert_eq!(enable_backup_privilege(), is_elevated());
+    }
+
+    /// Une 2e instance réveille la première ; le verrou d'un build de test n'est pas celui de la version installée.
+    #[test]
+    fn a_second_instance_wakes_the_first() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        listen_show(move || {
+            let _ = tx.send(());
+        });
+        assert!(request_show());
+        rx.recv_timeout(std::time::Duration::from_secs(5)).expect("la première instance est prévenue");
+        assert!(String::from_utf16_lossy(&show_event()).contains(".Dev") || !cfg!(debug_assertions));
     }
 }

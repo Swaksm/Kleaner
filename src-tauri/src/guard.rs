@@ -90,6 +90,41 @@ pub fn no_links(p: &Path) -> Result<(), GuardError> {
     Ok(())
 }
 
+/// Dossiers que rien ne doit vider : une variable de Windows mal réglée (`TEMP=D:\`, `TEMP=…\Documents`) ne transforme
+/// pas un disque ou un dossier personnel en dossier à nettoyer.
+pub struct Vital {
+    /// Jamais vidés eux-mêmes, ni un de leurs parents.
+    kept: Vec<String>,
+    /// Ni eux, ni rien de ce qu'ils contiennent.
+    personal: Vec<String>,
+}
+
+impl Vital {
+    pub fn from_env() -> Self {
+        let var = |k: &str| std::env::var_os(k).map(PathBuf::from);
+        let mut kept: Vec<PathBuf> = ["SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData", "LOCALAPPDATA", "APPDATA"].iter().filter_map(|k| var(k)).collect();
+        kept.push(crate::system::system32());
+        let home = var("USERPROFILE");
+        let personal = home.as_deref().map(crate::mover::personal_roots).unwrap_or_default();
+        kept.extend(home);
+        Self::new(&kept, &personal)
+    }
+
+    fn new(kept: &[PathBuf], personal: &[PathBuf]) -> Self {
+        let keys = |v: &[PathBuf]| v.iter().filter_map(|p| canon(p).ok()).map(|c| c.key).collect();
+        Self { kept: keys(kept), personal: keys(personal) }
+    }
+
+    /// `dir` peut-il être vidé par un nettoyage ? Non si son chemin est illisible.
+    pub fn may_empty(&self, dir: &Path) -> bool {
+        let Ok(c) = canon(dir) else { return false };
+        // Racine d'un disque : « \\?\d:\ ».
+        !c.key.trim_end_matches('\\').ends_with(':')
+            && !self.kept.iter().any(|k| *k == c.key || inside(k, &c.key))
+            && !self.personal.iter().any(|p| *p == c.key || inside(p, &c.key) || inside(&c.key, p))
+    }
+}
+
 /// Autorise la suppression définitive de `p` seulement s'il est strictement sous une des `roots`.
 pub fn check_delete(p: &Path, roots: &[PathBuf]) -> Result<PathBuf, GuardError> {
     check_delete_root(p, roots).map(|(path, _)| path)
@@ -348,6 +383,26 @@ mod tests {
     fn junction(link: &Path, target: &Path) {
         let ok = Command::new("cmd").args(["/C", "mklink", "/J"]).arg(link).arg(target).output().unwrap();
         assert!(ok.status.success(), "mklink /J a échoué");
+    }
+
+    #[test]
+    fn a_misconfigured_folder_is_never_emptied() {
+        let s = Sandbox::new("vital");
+        let (home, docs, temp) = (s.dir("me"), s.dir("me/Documents"), s.dir("me/AppData/Local/Temp"));
+        let local = s.dir("me/AppData/Local");
+        let v = Vital::new(&[home.clone(), local.clone()], std::slice::from_ref(&docs));
+        assert!(v.may_empty(&temp), "le vrai dossier temporaire");
+        assert!(!v.may_empty(Path::new("C:\\")), "TEMP=C:\\");
+        assert!(!v.may_empty(&home) && !v.may_empty(&local) && !v.may_empty(&s.0), "dossier vital ou un de ses parents");
+        assert!(!v.may_empty(&docs) && !v.may_empty(&s.dir("me/Documents/temp")), "dossier personnel et son contenu");
+        assert!(!v.may_empty(&s.0.join("nope")), "introuvable");
+        // Sur cette machine : le dossier temporaire se vide, pas Windows ni le profil.
+        let real = Vital::from_env();
+        assert!(real.may_empty(&std::env::temp_dir()));
+        for k in ["SystemRoot", "USERPROFILE", "LOCALAPPDATA", "APPDATA"] {
+            assert!(!real.may_empty(Path::new(&std::env::var_os(k).unwrap())), "{k}");
+        }
+        assert!(!real.may_empty(&crate::system::system32()));
     }
 
     #[test]

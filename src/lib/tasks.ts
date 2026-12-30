@@ -134,8 +134,8 @@ export function useTasks(): TasksView | null {
   return view;
 }
 
-/** Tâche en cours d'écriture dans l'assistant. `id` : tâche existante qu'on modifie. */
-export type Draft = { id?: number; enabled?: boolean; task: Task; step?: number };
+/** Tâche en cours d'écriture dans l'assistant. `id` : tâche existante qu'on modifie. `turnOn` : tâche jamais lancée qu'on active. */
+export type Draft = { id?: number; enabled?: boolean; task: Task; step?: number; turnOn?: boolean };
 
 /** « Léger » → « Léger (2) », premier numéro libre. */
 export function copyName(name: string, taken: string[]): string {

@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 // @ts-expect-error type error without @types/node package
 import process from "node:process";
@@ -25,6 +25,24 @@ export default defineConfig(({ mode }) => ({
   //
   // 1. prevent Vite from obscuring rust errors
   clearScreen: false,
+  // Couverture : `npm run coverage`. Seuils juste sous la mesure actuelle, à relever quand elle monte, jamais l'inverse.
+  test: {
+    setupFiles: "src/test/setup.ts",
+    // Aucun appel à Tauri dans les tests : les réponses fictives de la démo.
+    alias: {
+      "@tauri-apps/api/core": "/src/test/tauri.ts",
+      "@tauri-apps/api/event": "/src/demo/event.ts",
+      "@tauri-apps/api/app": "/src/demo/app.ts",
+      "@tauri-apps/plugin-opener": "/src/test/opener.ts",
+    },
+    exclude: ["**/node_modules/**", "**/src-tauri/**", "**/e2e/**"],
+    coverage: {
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/demo/**", "src/vite-env.d.ts", "src/main.tsx", "src/test/**", "**/*.test.*"],
+      reporter: ["text"],
+      thresholds: { lines: 97, statements: 95, functions: 93, branches: 91 },
+    },
+  },
   // 2. tauri expects a fixed port, fail if that port is not available
   server: {
     port: 1420,

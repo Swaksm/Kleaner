@@ -310,7 +310,7 @@ pub fn ghosts() -> Vec<Ghost> {
 
 fn reg_exe(args: &[&str]) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
-    let out = std::process::Command::new("reg").args(args).creation_flags(crate::system::CREATE_NO_WINDOW).output().map_err(|e| e.to_string())?;
+    let out = std::process::Command::new(crate::system::tool("reg.exe")).args(args).creation_flags(crate::system::CREATE_NO_WINDOW).output().map_err(|e| e.to_string())?;
     if out.status.success() {
         Ok(())
     } else {
@@ -368,6 +368,17 @@ pub fn remove_ghost(id: &str, backup_dir: &Path, journal_dir: &Path) -> Result<S
     result.map(|()| file.display().to_string())
 }
 
+/// Un `.reg` fait par Kleaner : chaque clé est une entrée de la liste des programmes de `hive`, et rien n'est effacé.
+fn only_uninstall_keys(bytes: &[u8], hive: &str) -> bool {
+    // `reg export` écrit en UTF-16 avec BOM.
+    let Some(body) = bytes.strip_prefix(&[0xff, 0xfe]) else { return false };
+    let text = String::from_utf16_lossy(&body.as_chunks().0.iter().map(|c| u16::from_le_bytes(*c)).collect::<Vec<_>>()).to_lowercase();
+    let full = if hive == "HKCU" { "HKEY_CURRENT_USER" } else { "HKEY_LOCAL_MACHINE" };
+    let allowed = format!("[{full}\\{UNINSTALL}\\").to_lowercase();
+    let keys: Vec<&str> = text.split(['\r', '\n']).map(str::trim).filter(|l| l.starts_with('[')).collect();
+    !keys.is_empty() && keys.iter().all(|k| k.starts_with(&allowed))
+}
+
 /// Remet une entrée supprimée par Kleaner : seulement un fichier `ghost-*.reg` du dossier de sauvegardes.
 pub fn restore_ghost(file: &str, backup_dir: &Path, journal_dir: &Path) -> Result<(), String> {
     let path = Path::new(file).canonicalize().map_err(|e| format!("{file}: {e}"))?;
@@ -376,7 +387,16 @@ pub fn restore_ghost(file: &str, backup_dir: &Path, journal_dir: &Path) -> Resul
     if path.parent() != Some(dir.as_path()) || !name.starts_with("ghost-") || !name.ends_with(".reg") {
         return Err(format!("Refused: {file} is not a Kleaner backup"));
     }
-    let (_, view) = reg_target(name.split('-').nth(1).unwrap_or("")).ok_or("Unknown backup")?;
+    let (hive, view) = reg_target(name.split('-').nth(1).unwrap_or("")).ok_or("Unknown backup")?;
+    // Ce dossier est modifiable par n'importe quel programme, et Kleaner peut être en admin : le fichier est bloqué,
+    // relu, et ne doit contenir que des entrées de la liste des programmes.
+    use std::os::windows::fs::OpenOptionsExt;
+    let mut lock = std::fs::OpenOptions::new().read(true).share_mode(1).open(&path).map_err(|e| format!("{file}: {e}"))?;
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(&mut lock, &mut bytes).map_err(|e| format!("{file}: {e}"))?;
+    if !only_uninstall_keys(&bytes, hive) {
+        return Err(format!("Refused: {file} does not only hold program entries"));
+    }
     let path_str = path.to_str().ok_or("Bad path")?.trim_start_matches(r"\\?\").to_string();
     let mut args = vec!["import", path_str.as_str()];
     args.extend(view);
@@ -501,6 +521,30 @@ mod tests {
         let err = restore_ghost(&other.display().to_string(), &dir, &dir).unwrap_err();
         assert!(err.starts_with("Refused"), "{err}");
         std::fs::remove_file(&other).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Un faux fichier posé dans le dossier de sauvegardes ne peut rien écrire d'autre qu'une entrée de programme.
+    #[test]
+    fn a_planted_backup_is_never_imported() {
+        let dir = std::env::temp_dir().join(format!("kleaner-ghost-planted-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let utf16 = |s: &str| [0xff, 0xfe].into_iter().chain(s.encode_utf16().flat_map(u16::to_le_bytes)).collect::<Vec<u8>>();
+        let head = "Windows Registry Editor Version 5.00\r\n\r\n";
+        let good = format!("{head}[HKEY_CURRENT_USER\\{UNINSTALL}\\App]\r\n\"DisplayName\"=\"App\"\r\n");
+        assert!(only_uninstall_keys(&utf16(&good), "HKCU"));
+        assert!(!only_uninstall_keys(&utf16(&good), "HKLM"), "ruche annoncée par le nom");
+        assert!(!only_uninstall_keys(good.as_bytes(), "HKCU"), "pas un export de Windows");
+        assert!(!only_uninstall_keys(&utf16(head), "HKCU"), "vide");
+        for bad in [r"[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run]".to_string(), format!("[-HKEY_CURRENT_USER\\{UNINSTALL}\\App]"), format!("[HKEY_CURRENT_USER\\{UNINSTALL}]")] {
+            assert!(!only_uninstall_keys(&utf16(&format!("{good}\r{bad}")), "HKCU"), "retour chariot seul : {bad}");
+            let text = utf16(&format!("{good}\r\n{bad}\r\n"));
+            assert!(!only_uninstall_keys(&text, "HKCU"), "{bad}");
+            let f = dir.join("ghost-HKCU-App-1.reg");
+            std::fs::write(&f, text).unwrap();
+            assert!(restore_ghost(&f.display().to_string(), &dir, &dir).unwrap_err().starts_with("Refused"));
+        }
+        assert!(!dir.join("journal.log").exists());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

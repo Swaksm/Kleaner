@@ -5,11 +5,25 @@
 use crate::journal;
 use serde::{Deserialize, Serialize};
 use std::os::windows::process::CommandExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// Lance un programme sans ouvrir de fenêtre de console.
 pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// Dossier `System32`, donné par Windows lui-même (pas par une variable d'environnement, modifiable).
+pub(crate) fn system32() -> PathBuf {
+    use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
+    let mut buf = [0u16; 260];
+    let n = unsafe { GetSystemDirectoryW(buf.as_mut_ptr(), buf.len() as u32) } as usize;
+    if n == 0 || n >= buf.len() { PathBuf::from(r"C:\Windows\System32") } else { PathBuf::from(String::from_utf16_lossy(&buf[..n])) }
+}
+
+/// Outil de Windows par son chemin complet. Par son nom seul, Windows chercherait d'abord à côté de `kleaner.exe` :
+/// un faux `powershell.exe` posé dans Téléchargements serait lancé à sa place, avec les droits admin de Kleaner.
+pub(crate) fn tool(name: &str) -> PathBuf {
+    system32().join(if name == "powershell.exe" { r"WindowsPowerShell\v1.0\powershell.exe" } else { name })
+}
 
 /// Texte entre apostrophes pour un script PowerShell. PowerShell ferme aussi la chaîne sur ‘ ’ ‚ ‛ :
 /// elles sont doublées comme ' (un nom d'utilisateur « D’Artagnan » ou un nom de tâche ne sort jamais de la chaîne).
@@ -29,7 +43,7 @@ pub(crate) fn ps_quote(s: &str) -> String {
 /// Lance un script PowerShell : (sortie standard, erreurs, réussite).
 pub(crate) fn ps_run(script: &str) -> Result<(String, String, bool), String> {
     let script = format!("$ProgressPreference='SilentlyContinue'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; {script}");
-    let out = Command::new("powershell.exe")
+    let out = Command::new(tool("powershell.exe"))
         .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &script])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
@@ -176,7 +190,7 @@ pub fn info() -> Result<SystemInfo, String> {
         $rel = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').DisplayVersion;
         [pscustomobject]@{ OsName = $os.Caption; OsRelease = "$rel"; OsBuild = [int]$os.BuildNumber;
           Manufacturer = $cs.Manufacturer; Model = $cs.Model; Memory = [int64]$cs.TotalPhysicalMemory;
-          BiosVersion = $b.SMBIOSBIOSVersion; BiosDate = $b.ReleaseDate.ToString('yyyyMMdd');
+          BiosVersion = $b.SMBIOSBIOSVersion; BiosDate = if ($b.ReleaseDate) { $b.ReleaseDate.ToString('yyyyMMdd') } else { '' };
           Uptime = [int64]((Get-Date) - $os.LastBootUpTime).TotalSeconds } | ConvertTo-Json -Compress"#,
     )?;
     let edition = windows_edition();
@@ -314,12 +328,18 @@ pub fn parse_winget_table(text: &str) -> Vec<AppUpdate> {
     out
 }
 
+/// winget par son chemin complet (alias d'application du compte), pour la même raison que `tool`.
+fn winget_command() -> Result<Command, String> {
+    let exe = std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join(r"Microsoft\WindowsApps\winget.exe"));
+    // `symlink_metadata` : l'alias est un point d'analyse que `exists` ne sait pas suivre.
+    let exe = exe.filter(|e| e.symlink_metadata().is_ok()).ok_or("winget is not installed (App Installer from the Microsoft Store).")?;
+    let mut c = Command::new(exe);
+    c.creation_flags(CREATE_NO_WINDOW);
+    Ok(c)
+}
+
 fn winget(args: &[&str]) -> Result<String, String> {
-    let out = Command::new("winget")
-        .args(args)
-        .creation_flags(CREATE_NO_WINDOW)
-        .output()
-        .map_err(|_| "winget is not installed (App Installer from the Microsoft Store).".to_string())?;
+    let out = winget_command()?.args(args).output().map_err(|_| "winget is not installed (App Installer from the Microsoft Store).".to_string())?;
     Ok(String::from_utf8_lossy(&out.stdout).to_string())
 }
 
@@ -334,7 +354,7 @@ pub fn upgrade_apps(ids: &[String], journal_dir: &Path) -> Result<(u64, String),
     let mut ok = 0;
     let mut log = String::new();
     for id in ids {
-        let out = Command::new("winget")
+        let out = winget_command()?
             .args([
                 "upgrade",
                 "--id",
@@ -345,7 +365,6 @@ pub fn upgrade_apps(ids: &[String], journal_dir: &Path) -> Result<(u64, String),
                 "--accept-source-agreements",
                 "--disable-interactivity",
             ])
-            .creation_flags(CREATE_NO_WINDOW)
             .output()
             .map_err(|e| e.to_string())?;
         if out.status.success() {
@@ -377,6 +396,21 @@ mod tests {
         let (out, err, ok) = ps_run(&format!("Write-Output {}", ps_quote(tricky))).unwrap();
         assert!(ok, "{err}");
         assert_eq!(out, tricky);
+    }
+
+    #[test]
+    fn windows_tools_are_started_by_full_path() {
+        for name in ["powershell.exe", "cmd.exe", "reg.exe", "powercfg.exe", "compact.exe", "Dism.exe"] {
+            let t = tool(name);
+            assert!(t.is_absolute() && t.is_file(), "{}", t.display());
+        }
+        // Aucun outil lancé par son nom seul dans le code de l'appli (les tests ont le droit).
+        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        for f in std::fs::read_dir(src).unwrap().flatten() {
+            let text = std::fs::read_to_string(f.path()).unwrap();
+            let code = text.split("#[cfg(test)]\nmod tests").next().unwrap().split("#[cfg(test)]\r\nmod tests").next().unwrap();
+            assert!(!code.contains("Command::new(\""), "{} : utiliser system::tool", f.path().display());
+        }
     }
 
     #[test]
@@ -412,6 +446,33 @@ mod tests {
     fn winget_self_updating_launcher() {
         let t = "Name                 Id                          Version   Available Source\n---------------------------------------------------------------------------\nEpic Games Launcher  EpicGames.EpicGamesLauncher 1.3.150.0 1.3.210.0 winget\n";
         assert!(parse_winget_table(t)[0].self_update);
+    }
+
+    #[test]
+    fn this_machine_is_described() {
+        let i = info().unwrap();
+        assert!(i.os_name.contains("Windows") && i.os_build >= 10240 && i.memory > 0, "{i:?}");
+        assert_eq!(i.os_build, windows_build());
+        assert_eq!(i.ltsc, is_ltsc(&windows_edition()));
+    }
+
+    /// PowerShell rend un objet seul ou une liste selon le nombre d'éléments, et rien du tout quand il n'y en a aucun.
+    #[test]
+    fn one_or_many_or_none() {
+        let read = |s: &str| Vec::from(serde_json::from_str::<OneOrMany<u32>>(s).unwrap());
+        assert_eq!((read("3"), read("[1,2]"), read("[]")), (vec![3], vec![1, 2], vec![]));
+        assert!(ps_json::<u32>("'pas du json'").is_err());
+        assert!(ps_json::<u32>("throw 'non'").is_err());
+        let (out, _, ok) = ps_run("Write-Output 'é ü 中'").unwrap();
+        assert!(ok && out == "é ü 中", "{out}");
+    }
+
+    #[test]
+    fn tools_are_taken_from_windows_only() {
+        for t in ["powershell.exe", "cmd.exe", "reg.exe", "powercfg.exe", "tasklist.exe", "schtasks.exe"] {
+            let p = tool(t);
+            assert!(p.is_absolute() && p.is_file(), "{}", p.display());
+        }
     }
 
     #[test]

@@ -2,38 +2,53 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # Les branches de version (`v2`…) aussi : une version ne se découvre pas cassée le jour de la fusion.
+    branches: [main, 'v[0-9]*']
   pull_request:
+  # Une faille peut être publiée sans qu'une ligne du projet change.
+  schedule:
+    - cron: '0 6 * * 1'
 
+permissions:
+  contents: read
+
+# Actions épinglées par empreinte : une étiquette comme « v4 » peut être déplacée par son auteur, ou par qui lui vole son compte.
 jobs:
-  # Le projet Tauri n'existe pas encore (T1) : on saute les tests tant que package.json est absent.
-  check:
-    runs-on: ubuntu-latest
-    outputs:
-      ready: ${{ steps.p.outputs.ready }}
-    steps:
-      - uses: actions/checkout@v4
-      - id: p
-        run: echo "ready=$([ -f package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-
   test:
-    needs: check
-    if: needs.check.outputs.ready == 'true'
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
-          components: clippy
-      - uses: Swatinem/rust-cache@v2
+          toolchain: stable
+          components: clippy, llvm-tools-preview
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: src-tauri
       - run: npm ci
       - run: npm run lint
-      - run: npm test
-      - run: cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
-      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      # Tests et couverture : seuils dans vite.config.ts.
+      - run: npm run coverage
+      - run: npm run build
+      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+      - run: cargo install cargo-llvm-cov --locked
+      # Tests Rust et couverture. Seuil quelques points sous la mesure locale : cette machine est admin et n'a pas les mêmes programmes.
+      - run: cargo llvm-cov --manifest-path src-tauri/Cargo.toml --summary-only --fail-under-lines 70
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - run: npm audit
+      - run: cargo install cargo-audit --locked
+      - run: cargo audit --file src-tauri/Cargo.lock

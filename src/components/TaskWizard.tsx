@@ -39,7 +39,7 @@ export function TaskWizard({
   const { t, tx } = useT();
   const { task, step = 1 } = draft;
   const [estimates, setEstimates] = useState<Map<string, CleanReport> | null>(null);
-  const [startWith, setStartWith] = useState(first && draft.id === undefined);
+  const [startWith, setStartWith] = useState(first && (draft.id === undefined || !!draft.turnOn));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const store = useIsStore();
@@ -119,7 +119,7 @@ export function TaskWizard({
           )}
         </span>
         <button className="btn btn-primary" disabled={blocked || saving} onClick={() => (step < 3 ? toStep(step + 1) : save())}>
-          {t(step < 3 ? "wizard.next" : draft.id === undefined ? "wizard.turnOn" : "wizard.save")}
+          {t(step < 3 ? "wizard.next" : draft.id === undefined || draft.turnOn ? "wizard.turnOn" : "wizard.save")}
         </button>
       </div>
     </>
