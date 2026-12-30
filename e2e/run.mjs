@@ -94,7 +94,7 @@ try {
 
   await step("restes de programmes : recherche", async () => {
     // Long sur les machines de GitHub : Kleaner y mesure en même temps des dizaines de Go d'outils.
-    await until("pas de résultat", () => ui.run(`${find("details.fold summary", "Leftovers")}.some((e) => /\\d found/.test(e.textContent))`), 900_000);
+    await until("pas de résultat", () => ui.run(`${find("details.fold summary", "Leftovers")}.some((e) => /\\d found|Nothing to do/.test(e.textContent))`), 900_000);
   });
 
   await step("nettoyage : estimations et simulation", async () => {
