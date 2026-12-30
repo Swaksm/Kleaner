@@ -27,7 +27,12 @@ jobs:
         with:
           workspaces: src-tauri
       - run: npm ci
-      - run: npm run e2e:build
+      - run: npm run e2e:build -- nsis
       - run: npm run e2e
+        env:
+          KLEANER_E2E_DESTRUCTIVE: "1"
+      - name: Installed version
+        if: ${{ !cancelled() }}
+        run: node e2e/setup.mjs
         env:
           KLEANER_E2E_DESTRUCTIVE: "1"

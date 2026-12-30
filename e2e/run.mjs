@@ -2,11 +2,11 @@
 // Usage : npm run e2e:build puis npm run e2e
 // Données de Kleaner et fichiers temporaires dans un bac à sable : ni les réglages ni le Temp du PC ne sont touchés.
 // KLEANER_E2E_DESTRUCTIVE=1 : lance aussi un vrai nettoyage et crée une photo de test (machine jetable uniquement).
-import { execFileSync, spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { PORT } from "./port.mjs";
+import { assert, closeWindow, connect, done, fail, invoke, noWindow, ps, sleep, step, ui, until } from "./lib.mjs";
 
 const exe = resolve(process.argv[2] ?? "src-tauri/target/debug/kleaner.exe");
 const destructive = process.env.KLEANER_E2E_DESTRUCTIVE === "1";
@@ -14,68 +14,7 @@ const box = mkdtempSync(join(tmpdir(), "kleaner-e2e-"));
 const temp = join(box, "Temp");
 mkdirSync(temp);
 const env = { ...process.env, LOCALAPPDATA: box, TEMP: temp, TMP: temp, WEBVIEW2_USER_DATA_FOLDER: join(box, "webview") };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-let failures = 0;
-const step = async (name, fn, required) => {
-  const t = Date.now();
-  try {
-    await fn();
-    console.log(`  ok   ${name} (${Date.now() - t} ms)`);
-  } catch (e) {
-    failures++;
-    console.log(`  FAIL ${name}: ${e.message}`);
-    // Ce que l'utilisateur voyait à ce moment-là.
-    console.log(`       ${await ui.run("document.body.innerText.slice(0, 600).replace(/\\s*\\n\\s*/g, ' | ')").catch((x) => x.message)}`);
-    if (required) throw new Error("la suite n'a pas de sens : arrêt");
-  }
-};
-const assert = (cond, msg) => {
-  if (!cond) throw new Error(msg);
-};
-async function until(what, fn, timeout = 15_000) {
-  const end = Date.now() + timeout;
-  for (;;) {
-    const v = await fn();
-    if (v) return v;
-    if (Date.now() > end) throw new Error(`${what} (rien après ${timeout / 1000} s)`);
-    await sleep(100);
-  }
-}
-
-/** La page de Kleaner : `run` évalue du JavaScript, `mouse` envoie un vrai clic. */
-async function connect() {
-  const url = await until("fenêtre de Kleaner", async () => {
-    const list = await fetch(`http://127.0.0.1:${PORT}/json/list`).then((r) => r.json(), () => []);
-    return list.find((x) => x.type === "page" && !x.url.startsWith("devtools"))?.webSocketDebuggerUrl;
-  }, 60_000);
-  const ws = new WebSocket(url);
-  await new Promise((ok, ko) => ((ws.onopen = ok), (ws.onerror = () => ko(new Error("DevTools injoignable")))));
-  const waiting = new Map();
-  let id = 0;
-  ws.onmessage = (m) => {
-    const d = JSON.parse(m.data);
-    waiting.get(d.id)?.(d);
-    waiting.delete(d.id);
-  };
-  const send = (method, params) =>
-    new Promise((ok, ko) => {
-      waiting.set(++id, (d) => (d.error ? ko(new Error(d.error.message)) : ok(d.result)));
-      ws.send(JSON.stringify({ id, method, params }));
-    });
-  return {
-    async run(expression) {
-      const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text ?? "erreur dans la page");
-      return r.result.value;
-    },
-    async mouse(x, y) {
-      for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-    },
-    close: () => ws.close(),
-  };
-}
-const invoke = (cmd, args = {}) => ui.run(`window.__TAURI_INTERNALS__.invoke(${JSON.stringify(cmd)}, ${JSON.stringify(args)})`);
 
 /** Éléments visibles (les onglets cachés restent dans la page) dont le texte contient `text`. */
 const find = (sel, text = "") => `[...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => e.checkVisibility() && e.textContent.includes(${JSON.stringify(text)}))`;
@@ -115,10 +54,7 @@ const nav = async (section, tab) => {
 const h1 = () => ui.run(`${find(".content h1")}[0]?.textContent`);
 const title = (want) => until(`titre « ${want} »`, async () => (await h1()) === want);
 
-// Modules de Windows seulement : ceux de PowerShell 7, hérités quand il lance ce script, cassent Windows PowerShell.
-const ps = (c) => execFileSync("powershell", ["-NoProfile", "-Command", `$env:PSModulePath="$PSHOME\\Modules"; ${c}`], { encoding: "utf8" }).trim();
 const running = () => app.exitCode === null;
-const closeWindow = () => ps(`(Get-Process -Id ${app.pid}).CloseMainWindow()`);
 function tempFile(name, days) {
   const f = join(temp, name);
   writeFileSync(f, Buffer.alloc(1024 * 1024));
@@ -135,10 +71,10 @@ if (destructive) {
   writeFileSync(join(picture, "e2e.png"), Buffer.concat([png, Buffer.alloc(60 * 1024)]));
 }
 
-const app = spawn(exe, [], { env, stdio: "ignore" });
-let ui;
+const launch = () => spawn(exe, [], { env, stdio: "ignore" });
+let app = launch();
 try {
-  ui = await connect();
+  await connect();
 
   await step("avertissement du premier lancement", async () => {
     await click(".disclaimer input[type=checkbox]");
@@ -291,26 +227,129 @@ try {
     await until("passage pas noté", async () => (await invoke("read_journal", { limit: 50, tasks: true })).entries.some((e) => e.task === "E2E"));
   });
 
+  await step("tâche : appli encore ouverte, passage sauté et rien de fermé", async () => {
+    const cache = join(box, "Vivaldi", "User Data", "Default", "Cache");
+    mkdirSync(cache, { recursive: true });
+    const kept = tempFile(join("..", "Vivaldi", "User Data", "Default", "Cache", "data_1"), 40);
+    const vivaldi = spawn(join(box, "vivaldi.exe"), ["-n", "30", "127.0.0.1"], { stdio: "ignore" });
+    const other = await invoke("save_task", { task: { ...task, name: "Vivaldi", clean: ["browser-vivaldi"] }, enabled: false });
+    const last = await invoke("run_task", { id: other });
+    assert(last.result === "skipped" && /^close:.*vivaldi/i.test(last.detail), JSON.stringify(last));
+    assert(vivaldi.exitCode === null && existsSync(kept), "appli fermée ou cache supprimé");
+    vivaldi.kill();
+    await invoke("delete_task", { id: other });
+  });
+
+  await step("tâches importées : désactivées, interdits écartés", async () => {
+    const shared = { ...task, name: "Importée", clean: ["user-temp", "windows-old"] };
+    assert((await invoke("import_tasks", { text: JSON.stringify({ kleaner: 1, tasks: [shared] }), choices: ["add"] })) === 1, "pas importée");
+    const t = (await invoke("list_tasks")).tasks.find((x) => x.task.name === "Importée");
+    assert(t && !t.enabled && t.task.clean.join() === "user-temp", JSON.stringify(t));
+    await invoke("delete_task", { id: t.id });
+  });
+
+  if (destructive) {
+    await step("tâche : repoussée pendant un plein écran", async () => {
+      const kept = tempFile("game.tmp", 40);
+      await invoke("save_task", { id, task: { ...task, options: { ...options, skipDuringGame: true } }, enabled: true });
+      const game = spawn("powershell", ["-NoProfile", "-Sta", "-Command", `$env:PSModulePath="$PSHOME\\Modules"; Add-Type -AssemblyName System.Windows.Forms;
+        $f = New-Object Windows.Forms.Form; $f.FormBorderStyle = 'None'; $f.WindowState = 'Maximized'; $f.TopMost = $true; $f.Add_Shown({ $f.Activate() }); [Windows.Forms.Application]::Run($f)`], { stdio: "ignore" });
+      await sleep(5000);
+      const vivaldi = spawn(join(box, "vivaldi.exe"), ["-n", "10", "127.0.0.1"], { stdio: "ignore" });
+      await new Promise((r) => vivaldi.on("exit", r));
+      const last = await until("passage pas noté", async () => (await invoke("list_tasks")).tasks.find((t) => t.id === id && t.last?.detail === "game"), 30_000).finally(() => game.kill());
+      assert(last.last.result === "skipped" && existsSync(kept), "le nettoyage a eu lieu pendant le plein écran");
+    });
+
+    await step("tâche : Corbeille, seulement ce qui a été jeté il y a longtemps", async () => {
+      mkdirSync(picture, { recursive: true });
+      const bin = `${process.env.SystemDrive}\\$Recycle.Bin`;
+      // Fiche `$I…` d'un fichier jeté : date de suppression à l'octet 16, chemin d'origine à la fin.
+      const record = (name) =>
+        readdirSync(bin).flatMap((sid) => { try { return readdirSync(join(bin, sid)).map((f) => join(bin, sid, f)); } catch { return []; } })
+          .find((f) => /\\\$I[^\\]*$/.test(f) && readFileSync(f).includes(Buffer.from(name, "utf16le")));
+      for (const n of ["e2e-old.txt", "e2e-new.txt"]) {
+        const f = join(picture, n);
+        writeFileSync(f, n);
+        ps(`Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('${f}', 'OnlyErrorDialogs', 'SendToRecycleBin')`);
+        assert(record(n), `${n} pas dans la Corbeille`);
+      }
+      const file = record("e2e-old.txt"), data = readFileSync(file);
+      data.writeBigUInt64LE(data.readBigUInt64LE(16) - 40n * 86_400n * 10_000_000n, 16);
+      ps(`(Get-Item -Force '${file}').Attributes = 'Normal'`);
+      writeFileSync(file, data);
+      const b = await invoke("save_task", { task: { ...task, name: "Corbeille", clean: ["recycle-bin"] }, enabled: false });
+      const last = await invoke("run_task", { id: b });
+      assert(!record("e2e-old.txt") && record("e2e-new.txt"), JSON.stringify(last));
+      await invoke("delete_task", { id: b });
+    });
+  }
+
   await step("fenêtre fermée : Kleaner reste avec une tâche active, la 2e ouverture la remontre", async () => {
-    ui.close();
-    closeWindow();
-    await until("fenêtre pas fermée", () => fetch(`http://127.0.0.1:${PORT}/json/list`).then(() => false, () => true));
+    let planned;
+    if (destructive) {
+      // Jour et heure fixes, sans fenêtre : dans une à deux minutes.
+      const at = new Date(Date.now() + 75_000);
+      const day = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][at.getDay()];
+      const time = `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+      await invoke("save_task", { id, task: { ...task, when: { type: "weekly", day, time, catchUp: true } }, enabled: true });
+      planned = tempFile("planned.tmp", 40);
+    }
+    closeWindow(app.pid);
+    await noWindow();
     await sleep(2000);
     assert(running(), "Kleaner s'est fermé");
+    if (planned) await until("la tâche n'est pas passée à l'heure prévue", () => !existsSync(planned), 120_000);
     spawn(exe, [], { env, stdio: "ignore" });
-    ui = await connect();
+    await connect();
     await sees("button", "", 30_000);
   });
 
-  await step("sans tâche : fermer la fenêtre quitte Kleaner", async () => {
-    await invoke("delete_task", { id });
+  await step("PC éteint à l'heure prévue : rattrapage au lancement suivant", async () => {
+    await invoke("save_task", { id, task: { ...task, when: { type: "weekly", day: "sunday", time: "20:00", catchUp: true } }, enabled: true });
     ui.close();
-    closeWindow();
+    app.kill(); // Net, comme une coupure de courant.
+    await noWindow();
+    const file = join(box, "Kleaner", "tasks.json");
+    const saved = JSON.parse(readFileSync(file, "utf8"));
+    saved.tasks.find((t) => t.id === id).state.since -= 8 * 86_400;
+    writeFileSync(file, JSON.stringify(saved));
+    const missed = tempFile("missed.tmp", 40);
+    app = launch();
+    await connect();
+    await until("pas de rattrapage", () => !existsSync(missed), 60_000);
+  });
+
+  await step("sans tâche : fermer la fenêtre quitte Kleaner", async () => {
+    await sees("button", "", 30_000);
+    await invoke("delete_task", { id });
+    closeWindow(app.pid);
     await until("Kleaner tourne encore", () => !running());
+    await noWindow();
+  });
+
+  await step("quitter pendant un nettoyage : arrêt rapide, Journal exact", async () => {
+    const total = 20_000, many = join(temp, "many"), t = Date.now() / 1000 - 40 * 86_400;
+    mkdirSync(many);
+    for (let i = 0; i < total; i++) {
+      writeFileSync(join(many, `${i}.tmp`), "x");
+      utimesSync(join(many, `${i}.tmp`), t, t);
+    }
+    const left = () => (existsSync(many) ? readdirSync(many).length : 0);
+    app = launch();
+    await connect();
+    await sees("button", "", 30_000);
+    await ui.run(`void window.__TAURI_INTERNALS__.invoke("run_cleaners", { ids: ["user-temp"] })`);
+    await until("nettoyage pas commencé", () => left() < total);
+    closeWindow(app.pid);
+    await until("Kleaner tourne encore", () => !running());
+    const kept = left();
+    const line = readFileSync(join(box, "Kleaner", "journal.log"), "utf8").trim().split("\n").map((l) => JSON.parse(l)).at(-1);
+    assert(kept > 0, "nettoyage fini avant la fermeture : rien n'est prouvé");
+    assert(line.action === "clean:user-temp" && Math.abs(line.files - (total - kept)) <= 5, `${total - kept} supprimés, Journal : ${JSON.stringify(line)}`);
   });
 } catch (e) {
-  failures++;
-  console.log(`  FAIL ${e.message}`);
+  fail(e);
 } finally {
   app.kill();
   if (destructive) rmSync(picture, { recursive: true, force: true });
@@ -322,5 +361,4 @@ try {
   }
 }
 
-console.log(failures === 0 ? "\nE2E: all steps passed" : `\nE2E: ${failures} step(s) failed`);
-process.exit(failures === 0 ? 0 : 1);
+done();
