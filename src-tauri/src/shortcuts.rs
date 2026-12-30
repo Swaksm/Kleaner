@@ -133,6 +133,9 @@ mod tests {
         let (desk, bar) = (dir.join("desk"), dir.join("bar"));
         std::fs::create_dir_all(desk.join("sub")).unwrap();
         std::fs::create_dir_all(bar.join("Tombstones")).unwrap();
+        // Nom long, comme PowerShell le rend : sur les machines de GitHub, TEMP est un nom court (`RUNNER~1`).
+        let long = |p: PathBuf| PathBuf::from(p.canonicalize().unwrap().display().to_string().trim_start_matches(r"\\?\").to_string());
+        let (desk, bar) = (long(desk), long(bar));
         let real = dir.join("here.exe");
         std::fs::write(&real, b"x").unwrap();
         let q = |p: &std::path::Path| crate::system::ps_quote(&p.display().to_string());

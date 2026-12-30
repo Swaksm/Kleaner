@@ -559,7 +559,7 @@ pub(crate) mod commands {
     }
 
     pub(crate) fn powershell(script: &str) -> (bool, String) {
-        let script = format!("[Console]::OutputEncoding=[Text.Encoding]::UTF8; {script}");
+        let script = format!("{} {script}", crate::system::PS_START);
         exec("powershell.exe", &["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &script])
     }
 

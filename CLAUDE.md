@@ -74,7 +74,7 @@ Mesures sur la vraie machine : tests `#[ignore]` (`scan::tests::bench`, `catalog
 
 ## Sécurité : règles de code (audit du 30/12/2026)
 
-- **Programme de Windows** : toujours `system::tool("…exe")` (chemin complet), jamais un nom seul ; winget par `winget_command()`.
+- **Programme de Windows** : toujours `system::tool("…exe")` (chemin complet), jamais un nom seul ; winget par `winget_command()`. PowerShell : `ps_run`, `ps_json` ou `catalog::commands::powershell` (modules de Windows seulement, `PS_START`).
 - **Droits admin sans invite** (démarrage, tâches) : `updater::is_protected()` (dans Program Files, lu dans HKLM), pas `is_installed()`.
 - **Dossiers vitaux et personnels** (`guard::Vital`) : jamais vidés, même si `TEMP` pointe dessus.
 - **Fichiers de `%LOCALAPPDATA%\Kleaner`** : modifiables par n'importe quel programme, donc revérifiés avant usage (`tasks::sane`, `programs::only_uninstall_keys`), et bloqués entre la vérification et l'usage (`updater::Setup`).

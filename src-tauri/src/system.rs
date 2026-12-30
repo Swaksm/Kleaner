@@ -40,9 +40,14 @@ pub(crate) fn ps_quote(s: &str) -> String {
     out
 }
 
+/// Début de chaque script : commandes de Windows seulement. Sinon PowerShell charge d'abord les modules du dossier
+/// Documents (modifiable par n'importe quel programme, et Kleaner peut être admin), ou ceux de PowerShell 7 quand
+/// Kleaner est lancé depuis lui : `Get-FileHash` n'existe alors plus.
+pub(crate) const PS_START: &str = r#"$env:PSModulePath="$PSHOME\Modules"; [Console]::OutputEncoding=[Text.Encoding]::UTF8;"#;
+
 /// Lance un script PowerShell : (sortie standard, erreurs, réussite).
 pub(crate) fn ps_run(script: &str) -> Result<(String, String, bool), String> {
-    let script = format!("$ProgressPreference='SilentlyContinue'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; {script}");
+    let script = format!("$ProgressPreference='SilentlyContinue'; {PS_START} {script}");
     let out = Command::new(tool("powershell.exe"))
         .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &script])
         .creation_flags(CREATE_NO_WINDOW)
@@ -465,6 +470,16 @@ mod tests {
         assert!(ps_json::<u32>("throw 'non'").is_err());
         let (out, _, ok) = ps_run("Write-Output 'é ü 中'").unwrap();
         assert!(ok && out == "é ü 中", "{out}");
+    }
+
+    #[test]
+    fn powershell_only_loads_modules_of_windows() {
+        let (out, err, ok) = ps_run("$env:PSModulePath; (Get-Command Get-FileHash, Get-ScheduledTask, Get-AppxPackage).Count").unwrap();
+        assert!(ok, "{err}");
+        let lines: Vec<&str> = out.lines().map(str::trim).collect();
+        assert!(lines[0].eq_ignore_ascii_case(&system32().join(r"WindowsPowerShell\v1.0\Modules").display().to_string()), "{out}");
+        assert_eq!(lines[1], "3");
+        assert!(crate::catalog::commands::powershell("$env:PSModulePath").1.lines().last().unwrap().eq_ignore_ascii_case(lines[0]));
     }
 
     #[test]
