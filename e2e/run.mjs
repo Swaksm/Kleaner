@@ -94,7 +94,7 @@ try {
 
   await step("restes de programmes : recherche", async () => {
     // Long sur les machines de GitHub : Kleaner y mesure en même temps des dizaines de Go d'outils.
-    await until("pas de résultat", () => ui.run(`${find("details.fold summary", "Leftovers")}.some((e) => /\\d found/.test(e.textContent))`), 400_000);
+    await until("pas de résultat", () => ui.run(`${find("details.fold summary", "Leftovers")}.some((e) => /\\d found/.test(e.textContent))`), 900_000);
   });
 
   await step("nettoyage : estimations et simulation", async () => {
@@ -261,7 +261,13 @@ try {
         [Windows.Forms.Application]::Run($f)`], { stdio: "ignore" });
       await until("la fenêtre plein écran ne s'ouvre pas", () => existsSync(state), 30_000);
       await sleep(1000);
-      console.log(`       plein écran d'après Windows : ${readFileSync(state, "utf8").trim()}`);
+      // Compte de moins d'une heure, comme sur GitHub : Windows répond toujours 6 (« quiet time »), même en plein écran.
+      const seen = Number(readFileSync(state, "utf8").split(" ")[0]);
+      if (![2, 3, 4].includes(seen)) {
+        game.kill();
+        console.log(`  --   NON VÉRIFIÉ : Windows ne signale pas le plein écran sur cette machine (état ${seen})`);
+        return;
+      }
       const vivaldi = spawn(join(box, "vivaldi.exe"), ["-n", "10", "127.0.0.1"], { stdio: "ignore" });
       await new Promise((r) => vivaldi.on("exit", r));
       const last = await until("passage pas noté", async () => (await invoke("list_tasks")).tasks.find((t) => t.id === id && t.last?.detail === "game"), 30_000).finally(() => game.kill());

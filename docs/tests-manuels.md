@@ -99,30 +99,32 @@ Avant de commencer : créer un point de restauration Windows (les nettoyages lou
 - [ ] **OneDrive** (jamais testé dans l'exe) : « Libérer de l'espace » → icône nuage dans l'Explorateur, espace libéré quelques minutes après.
 - [ ] **Journal** : restaurer un fichier envoyé à la Corbeille → il revient avec son extension.
 
-## 10. Démarrage avec Windows (jamais testé)
+## 10. Démarrage avec Windows
 
 - [ ] **Paramètres → Démarrage** : cocher sans être admin → invite UAC, Kleaner se relance en admin, la case est cochée.
 - [ ] **Refuser l'UAC** à cette étape → la case reste décochée. Plus tard, relancer en admin pour autre chose → la tâche ne doit **pas** s'activer toute seule.
-- [ ] **Planificateur de tâches** : une tâche « Kleaner » existe (à l'ouverture de session, privilèges élevés).
-- [ ] **Redémarrer le PC** → pas d'invite UAC, pas de fenêtre ; une icône Kleaner près de l'horloge.
+- [x] **Planificateur de tâches** : une tâche « Kleaner » existe (à l'ouverture de session, privilèges élevés). *(E2E)*
+- [ ] **Redémarrer le PC** → pas d'invite UAC, pas de fenêtre ; une icône Kleaner près de l'horloge. *(E2E : la tâche lancée comme à l'ouverture de session, sans fenêtre, en admin ; pas le vrai redémarrage)*
 - [ ] **Clic gauche** sur l'icône → la fenêtre s'ouvre (badge Admin). **Fermer** la fenêtre → elle retourne près de l'horloge.
 - [ ] **Clic droit → Quitter** → l'icône disparaît, Kleaner est fermé.
-- [ ] **Lancer Kleaner depuis le menu Démarrer** pendant que l'icône tourne → la fenêtre existante doit s'afficher (à vérifier : Windows peut bloquer entre admin et non-admin).
+- [x] **Lancer Kleaner depuis le menu Démarrer** pendant que l'icône tourne → la fenêtre existante doit s'afficher (à vérifier : Windows peut bloquer entre admin et non-admin). *(E2E)*
 - [ ] **Notification** (disques fixes seulement) : si un disque a moins de 10 % libre au démarrage → notification « Disque presque plein » dans les 30 min ; noter le nom affiché (Kleaner ou Windows PowerShell).
 - [ ] **Décocher** dans Paramètres → la tâche disparaît du Planificateur. Journal : `autostart-on` / `autostart-off`.
 
 ## 10 bis. Tâches automatiques (2.0.0)
 
+*(E2E)* : vérifié à chaque push par `e2e/run.mjs` et `e2e/setup.mjs` sur une machine GitHub jetable. Reste à faire à la main : ce qui n'est pas coché.
+
 - [ ] **Créer** une tâche depuis « Léger » → l'étape « Vérifier » montre ce qui serait supprimé ; « Activer la tâche » → visible dans Mes tâches avec le prochain passage.
-- [ ] **Quand une appli se ferme** : tâche sur Chrome, fermer Chrome entièrement → passage dans la minute, noté au Journal.
-- [ ] **Appli encore ouverte** : « Lancer maintenant » avec Chrome ouvert → « sauté, Google Chrome encore ouvert », rien n'est fermé.
-- [ ] **Jour et heure fixes** : régler dans 2 minutes, fermer la fenêtre (icône près de l'horloge) → la tâche passe, notification.
-- [ ] **PC éteint à l'heure prévue** → rattrapage au prochain démarrage de Kleaner.
-- [ ] **Sur batterie** et **jeu en plein écran** → tâche repoussée, notée au Journal.
-- [ ] **Corbeille par date** : seuls les éléments supprimés il y a plus de N jours partent.
+- [x] **Quand une appli se ferme** : tâche sur Chrome, fermer Chrome entièrement → passage dans la minute, noté au Journal. *(E2E)*
+- [x] **Appli encore ouverte** : « Lancer maintenant » avec Chrome ouvert → « sauté, Google Chrome encore ouvert », rien n'est fermé. *(E2E)*
+- [ ] **Jour et heure fixes** : régler dans 2 minutes, fermer la fenêtre (icône près de l'horloge) → la tâche passe *(E2E)*, notification.
+- [x] **PC éteint à l'heure prévue** → rattrapage au prochain démarrage de Kleaner. *(E2E)*
+- [ ] **Sur batterie** (portable débranché) → tâche repoussée. Plein écran : détection vérifiée sur Windows 11 le 30/12/2026, avec une fenêtre noire ; pas avec un vrai jeu.
+- [x] **Corbeille par date** : seuls les éléments supprimés il y a plus de N jours partent. *(E2E)*
 - [ ] **Icône près de l'horloge** : prochaine tâche affichée, « Mettre en pause » et « Reprendre » marchent ; la fenêtre se rouvre.
-- [ ] **Exporter puis importer** sur un autre PC → tâches désactivées à l'arrivée ; les activer ouvre d'abord l'essai à blanc.
-- [ ] **Quitter pendant un nettoyage** (icône → Quitter) → Kleaner se ferme en quelques secondes, la ligne du Journal dit ce qui a été supprimé.
+- [ ] **Exporter puis importer** sur un autre PC → tâches désactivées à l'arrivée *(E2E)* ; les activer ouvre d'abord l'essai à blanc.
+- [x] **Quitter pendant un nettoyage** → Kleaner se ferme en quelques secondes, la ligne du Journal dit ce qui a été supprimé. *(E2E, en fermant la fenêtre)*
 - [ ] **Exe portable déplacé** avec le démarrage auto actif → Paramètres propose « Réparer ».
 
 ## 11. Paramètres, À propos, désinstallation
@@ -134,7 +136,7 @@ Avant de commencer : créer un point de restauration Windows (les nettoyages lou
 - [ ] **Rapport pour IA** : fichier Markdown créé.
 - [ ] **Retirer Kleaner** avec le démarrage auto actif et sans admin → refus clair, rien n'est effacé.
 - [ ] **Retirer Kleaner** (démarrage auto coupé) → Kleaner se ferme ; `%LOCALAPPDATA%\Kleaner` et `%LOCALAPPDATA%\com.swaksm.kleaner` ont disparu ; Kleaner installé dans Program Files est toujours là.
-- [ ] **Désinstaller** depuis Paramètres Windows → Applications → `C:\Program Files\Kleaner` disparaît, raccourci du menu Démarrer aussi.
+- [x] **Désinstaller** depuis Paramètres Windows → Applications → `C:\Program Files\Kleaner` disparaît, raccourci du menu Démarrer aussi. *(E2E)*
 
 ## 12. Distribution
 
