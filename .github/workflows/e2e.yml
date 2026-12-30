@@ -1,10 +1,10 @@
 name: E2E
 
-# Pilote le vrai kleaner.exe (WebDriver) sur une machine Windows jetable :
-# avertissement, programmes, restes, nettoyage réel, analyse de C:\, visionneuse, langue.
-# shortcut: lancement manuel tant que WebView2 n'ouvre pas son port de débogage sur les machines GitHub
-# (« DevToolsActivePort file doesn't exist ») ; en local, node e2e/run.mjs passe entièrement.
+# Pilote le vrai kleaner.exe sur une machine Windows jetable (e2e/run.mjs) : premier lancement, chaque page,
+# nettoyage réel, analyse des disques, tâches automatiques, fermeture et retour de la fenêtre.
 on:
+  push:
+    branches: [main, 'v[0-9]*']
   workflow_dispatch:
 
 permissions:
@@ -13,7 +13,7 @@ permissions:
 jobs:
   e2e:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -27,29 +27,7 @@ jobs:
         with:
           workspaces: src-tauri
       - run: npm ci
-      # Pas dans package.json : il amène une vingtaine de paquets avec des failles connues, inutiles au reste du projet.
-      - run: npm install --no-save webdriverio@9
-      - run: npm run tauri build -- --debug --no-bundle
-      - run: cargo install tauri-driver --locked
-      - name: msedgedriver matching WebView2
-        shell: pwsh
-        run: |
-          $key = "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
-          $v = (Get-ItemProperty $key).pv
-          Write-Host "WebView2 $v"
-          Invoke-WebRequest "https://msedgedriver.microsoft.com/$v/edgedriver_win64.zip" -OutFile edgedriver.zip -UseBasicParsing
-          Expand-Archive edgedriver.zip -DestinationPath edgedriver -Force
-      - name: "Diagnostic: does the exe start on its own?"
-        shell: pwsh
-        run: |
-          Get-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" -ErrorAction SilentlyContinue | Select-Object pv, name
-          $p = Start-Process "$PWD\src-tauri\target\debug\kleaner.exe" -PassThru
-          Start-Sleep 15
-          if ($p.HasExited) { Write-Host "EXITED code $($p.ExitCode)" } else { Write-Host "alive after 15 s"; Stop-Process $p -Force }
-      - name: Run E2E
-        shell: pwsh
+      - run: npm run e2e:build
+      - run: npm run e2e
         env:
           KLEANER_E2E_DESTRUCTIVE: "1"
-        run: |
-          $env:RUST_LOG = "debug"
-          node e2e/run.mjs "$PWD\src-tauri\target\debug\kleaner.exe" "$PWD\edgedriver\msedgedriver.exe"

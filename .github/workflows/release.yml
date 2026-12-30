@@ -3,6 +3,9 @@ name: Release
 on:
   push:
     tags: ['v*']
+    # Répétition : quand ce fichier change sur une branche de version, tout se fait sauf la signature et la publication.
+    branches: ['v[0-9]*']
+    paths: ['.github/workflows/release.yml']
 
 permissions:
   contents: write
@@ -13,14 +16,14 @@ jobs:
     runs-on: windows-latest
     env:
       # Signature SignPath : active seulement quand le secret existe (voir docs/signing.md).
-      SIGNING: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+      SIGNING: ${{ github.ref_type == 'tag' && secrets.SIGNPATH_API_TOKEN != '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           # Le jeton qui peut publier n'est pas laissé sur le disque pendant la compilation des dépendances.
           persist-credentials: false
       - name: Stable tag matches the version of the app
-        if: ${{ !contains(github.ref_name, '-') }}
+        if: ${{ github.ref_type == 'tag' && !contains(github.ref_name, '-') }}
         shell: pwsh
         run: |
           $want = $env:GITHUB_REF_NAME.TrimStart('v')
@@ -122,7 +125,15 @@ jobs:
           foreach ($f in 'kleaner.exe', 'kleaner-setup.exe') {
             (Get-FileHash $f -Algorithm SHA256).Hash.ToLower() + "  $f" | Out-File -Encoding ascii "$f.sha256"
           }
-      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+      - name: Files ready to publish
+        shell: pwsh
+        run: |
+          foreach ($f in 'kleaner.exe', 'kleaner-setup.exe') {
+            if ((Get-Item $f).Length -lt 1MB) { throw "$f trop petit" }
+            Get-Content "$f.sha256"
+          }
+      - if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: |
             kleaner.exe
