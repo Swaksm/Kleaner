@@ -178,6 +178,21 @@ fn same_item(i: &trash::TrashItem, path: &Path) -> bool {
     eq(&i.name, &file) || (eq(&i.name, &stem) && ext.is_some_and(|e| i.id.to_string_lossy().to_lowercase().ends_with(&e)))
 }
 
+/// Fiche `$I…` d'un élément `$R…` de la Corbeille : son nom, son ancien chemin et sa date.
+pub(crate) fn record_of(id: &Path) -> Option<PathBuf> {
+    let name = id.file_name()?.to_str()?;
+    let rest = name.strip_prefix("$R")?;
+    id.to_string_lossy().to_lowercase().contains(r":\$recycle.bin\").then(|| id.with_file_name(format!("$I{rest}")))
+}
+
+/// Retire la fiche d'un élément qui vient de quitter la Corbeille : la bibliothèque `trash` la laisse, avec l'ancien chemin.
+pub(crate) fn drop_record(id: &Path) {
+    let gone = std::fs::symlink_metadata(id).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
+    if gone && let Some(record) = record_of(id) {
+        let _ = std::fs::remove_file(record);
+    }
+}
+
 /// Remet à leur place des éléments envoyés à la Corbeille par Kleaner (Journal → Restaurer).
 /// Pour chaque chemin, l'élément le plus récemment supprimé à cet endroit est restauré.
 pub fn restore_from_trash(paths: &[String], journal_dir: &Path) -> Result<ActionReport, String> {
@@ -197,7 +212,9 @@ pub fn restore_from_trash(paths: &[String], journal_dir: &Path) -> Result<Action
     entry.paths = chosen.iter().map(|i| i.original_path().display().to_string()).collect();
     entry.files = chosen.len() as u64;
     entry.skipped = missing;
+    let ids: Vec<_> = chosen.iter().map(|i| PathBuf::from(&i.id)).collect();
     let result = if chosen.is_empty() { Ok(()) } else { trash::os_limited::restore_all(chosen).map_err(|e| e.to_string()) };
+    ids.iter().for_each(|id| drop_record(id));
     if let Err(e) = &result {
         entry.error = Some(e.clone());
     }
@@ -326,14 +343,26 @@ mod tests {
     }
 
     #[test]
+    fn only_records_of_the_real_bin_are_dropped() {
+        let bin = r"C:\$Recycle.Bin\S-1-5-21\";
+        assert_eq!(record_of(Path::new(&format!("{bin}$RABC.txt"))), Some(PathBuf::from(format!("{bin}$IABC.txt"))));
+        assert_eq!(record_of(Path::new(&format!("{bin}desktop.ini"))), None);
+        assert_eq!(record_of(Path::new(r"C:\Users\me\$RABC.txt")), None, "hors de la Corbeille : jamais");
+    }
+
+    #[test]
     fn trash_then_restore_brings_file_back() {
         let d = temp("restore");
         let f = d.join("restore-me.txt");
         fs::write(&f, b"hello").unwrap();
         trash_files(std::slice::from_ref(&f), &guard::Protected::from_env(), &d).unwrap();
         assert!(!f.exists());
+        let item = trash::os_limited::list().unwrap().into_iter().filter(|i| same_item(i, &f)).max_by_key(|i| i.time_deleted).unwrap();
+        let record = record_of(Path::new(&item.id)).unwrap();
+        assert!(record.exists());
         let r = restore_from_trash(&[f.display().to_string()], &d).unwrap();
         assert_eq!(r.files, 1);
+        assert!(!record.exists(), "la fiche avec l'ancien chemin part aussi");
         assert_eq!(fs::read(&f).unwrap(), b"hello");
         fs::remove_dir_all(&d).unwrap();
     }

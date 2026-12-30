@@ -714,6 +714,7 @@ pub(crate) mod commands {
             if std::fs::symlink_metadata(Path::new(&i.id)).is_err() {
                 r.files += 1;
                 r.bytes += size;
+                crate::actions::drop_record(Path::new(&i.id));
             } else {
                 r.skipped += 1;
             }
@@ -1152,10 +1153,13 @@ mod tests {
         assert_eq!(all.len(), 2);
         let (gone, kept): (Vec<_>, Vec<_>) = all.into_iter().partition(|i| i.name.to_string_lossy().starts_with("purge-me"));
         assert!(commands::old_enough(&gone[0], i64::MAX), "identifiant inattendu : {:?}", gone[0].id);
+        let record = crate::actions::record_of(Path::new(&gone[0].id)).unwrap();
+        assert!(record.exists());
         let r = commands::purge(CleanReport::default(), &gone.into_iter().map(|i| (i, 10)).collect::<Vec<_>>());
         assert_eq!((r.files, r.bytes, r.skipped, r.error), (1, 10, 0, None));
         assert_eq!(ours().len(), 1, "l'autre reste");
-        trash::os_limited::purge_all(kept).unwrap();
+        assert!(!record.exists(), "la fiche avec l'ancien chemin part aussi");
+        commands::purge(CleanReport::default(), &kept.into_iter().map(|i| (i, 10)).collect::<Vec<_>>());
     }
 
     #[test]

@@ -66,6 +66,8 @@ export async function connect() {
     },
     close: () => ws.close(),
   };
+  // La fenêtre existe avant sa page : interroger ou cliquer trop tôt se perd.
+  await until("page de Kleaner vide", () => ui.run(`!!window.__TAURI_INTERNALS__ && document.readyState === "complete" && document.querySelectorAll("button").length > 0`).catch(() => false), 60_000);
 }
 /** Une commande Rust, comme l'interface l'appelle. */
 export const invoke = (cmd, args = {}) => ui.run(`window.__TAURI_INTERNALS__.invoke(${JSON.stringify(cmd)}, ${JSON.stringify(args)})`);
@@ -73,7 +75,7 @@ export const invoke = (cmd, args = {}) => ui.run(`window.__TAURI_INTERNALS__.inv
 export const noWindow = () => until("fenêtre pas fermée", () => fetch(`http://127.0.0.1:${PORT}/json/list`).then(() => false, () => true), 30_000);
 
 // Modules de Windows seulement : ceux de PowerShell 7, hérités quand il lance ce script, cassent Windows PowerShell.
-export const ps = (c) => execFileSync("powershell", ["-NoProfile", "-Command", `$env:PSModulePath="$PSHOME\\Modules"; ${c}`], { encoding: "utf8" }).trim();
+export const ps = (c) => execFileSync("powershell", ["-NoProfile", "-Command", `$env:PSModulePath="$PSHOME\\Modules"; ${c}; exit 0`], { encoding: "utf8" }).trim();
 export const closeWindow = (pid) => (ui.close(), ps(`(Get-Process -Id ${pid}).CloseMainWindow()`));
 
 export function done() {

@@ -252,9 +252,16 @@ try {
     await step("tâche : repoussée pendant un plein écran", async () => {
       const kept = tempFile("game.tmp", 40);
       await invoke("save_task", { id, task: { ...task, options: { ...options, skipDuringGame: true } }, enabled: true });
+      const state = join(box, "screen.txt");
+      // Une fenêtre noire sur tout l'écran, comme un jeu ; elle écrit ce que Windows en dit (2, 3 ou 4 : plein écran).
       const game = spawn("powershell", ["-NoProfile", "-Sta", "-Command", `$env:PSModulePath="$PSHOME\\Modules"; Add-Type -AssemblyName System.Windows.Forms;
-        $f = New-Object Windows.Forms.Form; $f.FormBorderStyle = 'None'; $f.WindowState = 'Maximized'; $f.TopMost = $true; $f.Add_Shown({ $f.Activate() }); [Windows.Forms.Application]::Run($f)`], { stdio: "ignore" });
-      await sleep(5000);
+        Add-Type -Namespace E2E -Name Shell -MemberDefinition '[DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int s);';
+        $f = New-Object Windows.Forms.Form; $f.FormBorderStyle = 'None'; $f.WindowState = 'Maximized'; $f.TopMost = $true; $f.BackColor = 'Black'; $f.Add_Shown({ $f.Activate() });
+        $t = New-Object Windows.Forms.Timer; $t.Interval = 3000; $t.Add_Tick({ $s = 0; $hr = [E2E.Shell]::SHQueryUserNotificationState([ref]$s); Set-Content '${state}' "$s hr=$hr explorer=$(@(Get-Process explorer -ErrorAction SilentlyContinue).Count)" }); $t.Start();
+        [Windows.Forms.Application]::Run($f)`], { stdio: "ignore" });
+      await until("la fenêtre plein écran ne s'ouvre pas", () => existsSync(state), 30_000);
+      await sleep(1000);
+      console.log(`       plein écran d'après Windows : ${readFileSync(state, "utf8").trim()}`);
       const vivaldi = spawn(join(box, "vivaldi.exe"), ["-n", "10", "127.0.0.1"], { stdio: "ignore" });
       await new Promise((r) => vivaldi.on("exit", r));
       const last = await until("passage pas noté", async () => (await invoke("list_tasks")).tasks.find((t) => t.id === id && t.last?.detail === "game"), 30_000).finally(() => game.kill());

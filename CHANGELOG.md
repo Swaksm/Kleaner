@@ -40,6 +40,7 @@ Versions follow [semantic versioning](https://semver.org/). Pre-releases (`-rc`)
 ### Fixed
 
 - The tasks are no longer lost if their file is locked for a moment (antivirus, backup) when Kleaner starts.
+- Emptying the Recycle Bin by date, or restoring a file from the Log, no longer leaves a small hidden record with the old name and folder of the file.
 - One-click update and other actions no longer fail when Kleaner is started from PowerShell 7. Kleaner only uses the PowerShell commands that come with Windows, never modules added to your account.
 - A damaged line in the Log no longer hides the others.
 
