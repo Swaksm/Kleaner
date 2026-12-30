@@ -35,6 +35,7 @@ Il libère de l'espace disque sans deviner : Kleaner analyse tes disques, expliq
 
 <p>
   <img src="docs/img/home.png" alt="Accueil : tes disques et ce que tu peux libérer" width="49%"> <img src="docs/img/cleanup.png" alt="Nettoyage : rien n'est coché d'avance" width="49%">
+  <img src="docs/img/verdicts.png" alt="Fichiers : les plus gros, chacun avec son verdict" width="49%"> <img src="docs/img/programs.png" alt="Programmes : taille réelle, dernier lancement, restes" width="49%">
   <img src="docs/img/automation.png" alt="Automatisation : tes tâches de nettoyage et des modèles" width="49%"> <img src="docs/img/health.png" alt="Santé et sécurité : un bilan en lecture seule" width="49%">
 </p>
 
@@ -42,6 +43,7 @@ Il libère de l'espace disque sans deviner : Kleaner analyse tes disques, expliq
 
 - **Analyse** les disques que tu choisis : espace libre, plus gros fichiers et dossiers, répartition par type, carte du disque. Tri par taille, nom ou date, filtres par nom, verdict ou ancienneté. En mode administrateur sur NTFS, Kleaner lit directement la table des fichiers (en lecture seule) : environ 4 à 10 fois plus vite (2 s au lieu de 8 à 21 s sur un disque système de 420 Go).
 - **Nettoyage** : 46 éléments intégrés et environ 1200 du catalogue communautaire, chacun disant ce qu'il supprime et ce que ça change. Les nettoyages lourds (Windows.old, DISM, CompactOS…) créent d'abord un point de restauration Windows. [Liste complète](docs/catalog.fr.md).
+- **Automatisation** : des tâches de nettoyage tous les quelques jours, à jour et heure fixes, ou quand une appli se ferme. Nettoyages sans risque seulement, et chaque tâche montre exactement ce qu'elle supprimerait avant que tu l'actives. Export et import.
 - **Conseils** (règles simples, sans IA) : installeurs téléchargés il y a plus de 30 jours, archives déjà extraites, jeux Steam pas lancés depuis 6 mois.
 - **Vieux projets**, **doublons**, **photos et vidéos** (avec visionneuse intégrée) : libère de la place là où toi seul peux juger, avec un filet de sécurité.
 - **Programmes** : désinstallation par le désinstalleur officiel, taille réelle, date du dernier lancement ; retrouve les restes de programmes désinstallés et les entrées mortes de la liste ; retire les applis préinstallées (Candy Crush, Actualités, Xbox…) d'une liste fermée, pour ton compte seulement, réinstallables depuis le Store.

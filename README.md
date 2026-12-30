@@ -35,6 +35,7 @@ It frees up disk space without guesswork: Kleaner scans your drives, explains wh
 
 <p>
   <img src="docs/img/home.png" alt="Home: your drives and what you can free" width="49%"> <img src="docs/img/cleanup.png" alt="Cleanup: nothing ticked in advance" width="49%">
+  <img src="docs/img/verdicts.png" alt="Files: the largest ones, each with its verdict" width="49%"> <img src="docs/img/programs.png" alt="Programs: real size, last launch, leftovers" width="49%">
   <img src="docs/img/automation.png" alt="Automation: your cleanup tasks and templates" width="49%"> <img src="docs/img/health.png" alt="Health & security: a read-only check-up" width="49%">
 </p>
 
@@ -42,6 +43,7 @@ It frees up disk space without guesswork: Kleaner scans your drives, explains wh
 
 - **Scan** the drives you choose: free space, largest files and folders, breakdown by type, a disk map. Sort by size, name or date, filter by name, verdict or age. In administrator mode on NTFS, Kleaner reads the file table directly (read-only): about 4 to 10 times faster (2 s instead of 8 to 21 s on a 420 GB system disk).
 - **Cleanup**: 46 built-in items plus about 1200 from the community catalog, each saying what it removes and what changes for you. Heavy cleanups (Windows.old, DISM, CompactOS…) create a Windows restore point first. [Full list](docs/catalog.md).
+- **Automation**: cleanup tasks that run every few days, on a fixed day and time, or when an app closes. Risk-free cleanups only, and each task shows exactly what it would delete before you turn it on. Export and import them.
 - **Tips** (simple rules, no AI): installers downloaded more than 30 days ago, archives already extracted, Steam games not played for 6 months.
 - **Old projects**, **duplicates**, **photos & videos** (with a built-in viewer): free space in the places only you can judge, with a safety net.
 - **Programs**: uninstall with the official uninstaller, real size on disk, last launch date; find leftovers of uninstalled programs and dead entries in the list; remove preinstalled apps (Candy Crush, News, Xbox…) from a closed list, for your account only, reinstallable from the Store.
